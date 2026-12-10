@@ -2,6 +2,7 @@
 
 **Epic:** PPD-1 (Data Ingestion) · **Nhãn:** `crawler`, `data` · **Trạng thái:** To Do
 **Bàn giao cho:** [PPD-7](../PPD-7/plan.md), [PPD-9](../PPD-9/plan.md), [PPD-13](../PPD-13/plan.md), [PPD-14](../PPD-14/plan.md)
+**Triển khai:** nhánh `feat/PPD-6-annotation-crawler`, PR #5 (chờ merge)
 
 ## 1. Mục tiêu
 
@@ -83,55 +84,65 @@ interim/ppi_edges/part-*.parquet
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị crawler
-- [ ] Tạo package `ingestion/annotation_crawler/` với `uniprot.py`, `goa.py`, `string.py`, `cli.py`.
-- [ ] Thêm cấu hình đường dẫn volume, URL nguồn, số trang tối đa.
-- [ ] Thêm cột `download_date` và `source_version` vào từng bảng để tái tạo dữ liệu.
+- [x] Tạo package `ingestion/annotation_crawler/` với `uniprot.py`, `goa.py`, `string.py`, `cli.py`.
+- [x] Thêm cấu hình đường dẫn volume, URL nguồn, số trang tối đa.
+- [x] Thêm cột `download_date` và `source_version` vào từng bảng để tái tạo dữ liệu.
 
 ### Step 2 — Crawl UniProt
-- [ ] Tải toàn bộ protein human reviewed, phân trang bằng cursor.
-- [ ] Trích `accession`, `id`, `gene name`, `sequence`.
-- [ ] Kiểm tra không có `uniprot_id` trùng và không có `sequence` rỗng.
+- [x] Tải toàn bộ protein human reviewed, phân trang bằng cursor.
+- [x] Trích `accession`, `id`, `gene name`, `sequence`, `length`.
+- [x] Kiểm tra không có `uniprot_id` trùng và không có `sequence` rỗng.
 - [ ] Ghi Parquet `proteins`, partition theo `length` bucket nếu file lớn.
+  - Ghi chú: đã ghi Parquet, chia file theo 100.000 dòng. Chưa partition theo `length`.
 
 ### Step 3 — Crawl GOA
-- [ ] Tải file GAF, giải nén vào volume.
-- [ ] Parse GAF 2.2: bỏ dòng comment, đọc 17 cột.
-- [ ] Chỉ giữ dòng có `uniprot_id` nằm trong bảng `proteins`.
-- [ ] Tách `qualifier` có nhiều giá trị (ví dụ `NOT|involved_in`) thành cờ riêng.
-- [ ] Tạo `go_name` và `namespace` từ file `go-basic.obo`.
+- [x] Tải file GAF, giải nén vào volume.
+  - Ghi chú: giữ file `.gz` và đọc trực tiếp, không giải nén ra đĩa.
+- [x] Parse GAF 2.2: bỏ dòng comment, đọc 17 cột.
+- [x] Chỉ giữ dòng có `uniprot_id` nằm trong bảng `proteins`.
+- [x] Tách `qualifier` có nhiều giá trị (ví dụ `NOT|involved_in`) thành cờ riêng.
+  - Ghi chú: giữ nguyên chuỗi `qualifier` và thêm cột `is_negative`.
+- [x] Tạo `go_name` và `namespace` từ file `go-basic.obo`.
 
 ### Step 4 — Crawl STRING
-- [ ] Tải file link `9606.protein.links` và file mapping `protein.aliases` (STRING ID → UniProt ID).
-- [ ] Map STRING protein ID sang UniProt ID, bỏ cặp không map được.
-- [ ] Lọc `combined_score >= 700`.
-- [ ] Chuẩn hóa cặp cạnh: `protein_a < protein_b` để tránh trùng chiều.
-- [ ] Loại self-loop.
+- [x] Tải file link `9606.protein.links` và file mapping `protein.aliases` (STRING ID → UniProt ID).
+- [x] Map STRING protein ID sang UniProt ID, bỏ cặp không map được.
+  - Ghi chú: một STRING ID có nhiều UniProt AC; ưu tiên AC có trong bảng `proteins`.
+- [x] Lọc `combined_score >= 700`.
+- [x] Chuẩn hóa cặp cạnh: `protein_a < protein_b` để tránh trùng chiều.
+  - Ghi chú: gộp thêm cặp trùng sau khi map, giữ score cao nhất.
+- [x] Loại self-loop.
 
 ### Step 5 — Kiểm tra chất lượng dữ liệu
-- [ ] Đếm số protein, số annotation, số cạnh; ghi vào file `interim/data_stats.json`.
-- [ ] Kiểm tra tỉ lệ evidence code `IEA` và `IPI` để chuẩn bị lọc ở [PPD-9](../PPD-9/plan.md).
-- [ ] Kiểm tra số protein trong `ppi_edges` có mặt trong `proteins`.
-- [ ] Viết báo cáo ngắn về phân bố nhãn GO theo namespace.
+- [x] Đếm số protein, số annotation, số cạnh; ghi vào file `interim/data_stats.json`.
+- [x] Kiểm tra tỉ lệ evidence code `IEA` và `IPI` để chuẩn bị lọc ở [PPD-9](../PPD-9/plan.md).
+- [x] Kiểm tra số protein trong `ppi_edges` có mặt trong `proteins`.
+- [x] Viết báo cáo ngắn về phân bố nhãn GO theo namespace.
 
 ### Step 6 — Đóng gói và chạy lại
-- [ ] Dockerfile + service trong `docker-compose.yml`, dùng chung volume với [PPD-5](../PPD-5/plan.md).
-- [ ] Lệnh chạy lại một nguồn riêng: `--source uniprot|goa|string`.
-- [ ] Ghi `download_date` để biết dữ liệu cũ hay mới.
+- [x] Dockerfile + service trong `docker-compose.yml`, dùng chung volume với [PPD-5](../PPD-5/plan.md).
+- [x] Lệnh chạy lại một nguồn riêng: `--source uniprot|goa|string`, thêm `all`, `--limit`, `--refresh`.
+- [x] Ghi `download_date` để biết dữ liệu cũ hay mới.
 
 ## 6. Kiểm thử và kiểm chứng
 
-- So sánh số protein với thống kê chính thức của UniProt human reviewed.
-- Kiểm tra 5 protein quen thuộc (ví dụ TP53, BRCA1) có sequence và nhãn GO đúng.
-- Kiểm tra 5 cặp PPI đã biết có score >= 700.
-- Chạy lại lần 2 và so sánh checksum Parquet (phải ổn định khi cùng nguồn).
+- [x] So sánh số protein với thống kê chính thức của UniProt human reviewed.
+  - Kết quả: 20.429 protein, đúng bằng header `X-Total-Results` của UniProt.
+- [x] Kiểm tra 5 protein quen thuộc (ví dụ TP53, BRCA1) có sequence và nhãn GO đúng.
+  - Kết quả: TP53, BRCA1, EGFR, MDM2, GRB2 đều có sequence và nhãn GO (326–1053 nhãn).
+- [x] Kiểm tra 5 cặp PPI đã biết có score >= 700.
+  - Kết quả: TP53–MDM2, TP53–BRCA1, EGFR–GRB2, TP53–EP300, BRCA1–BARD1 đều có score 999.
+- [x] Chạy lại lần 2 và so sánh checksum Parquet (phải ổn định khi cùng nguồn).
+  - Kết quả: checksum giống nhau.
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] Ba bảng Parquet đầy đủ và có cột evidence code.
-- [ ] Bảng PPI chỉ chứa cạnh score >= 700, không trùng, không self-loop.
-- [ ] Có báo cáo thống kê dữ liệu.
-- [ ] Chạy lại được bằng một lệnh, có ghi ngày tải.
+- [x] Ba bảng Parquet đầy đủ và có cột evidence code.
+- [x] Bảng PPI chỉ chứa cạnh score >= 700, không trùng, không self-loop.
+- [x] Có báo cáo thống kê dữ liệu.
+- [x] Chạy lại được bằng một lệnh, có ghi ngày tải.
 - [ ] Bàn giao schema cho [PPD-9](../PPD-9/plan.md) và [PPD-14](../PPD-14/plan.md).
+  - Ghi chú: schema đã ghi trong `ingestion/README.md`; chưa chốt với PPD-9 và PPD-14.
 
 ## 8. Rủi ro và cách giảm thiểu
 
