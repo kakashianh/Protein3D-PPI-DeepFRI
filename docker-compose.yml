@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: crawler
+      POSTGRES_PASSWORD: crawler
+      POSTGRES_DB: proteins
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crawler -d proteins"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  crawler:
+    build: ./ingestion
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://crawler:crawler@postgres:5432/proteins
+      CRAWLER_DATA_ROOT: /data
+    volumes:
+      - data_volume:/data
+    command: ["--init-db"]
+
+volumes:
+  pgdata:
+  data_volume:
