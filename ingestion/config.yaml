@@ -10,6 +10,7 @@ crawler:
 paths:
   data_root: "./data"
   raw_dir: "raw"
+  interim_dir: "interim"
 
 network:
   rcsb_search_url: "https://search.rcsb.org/rcsbsearch/v2/query"
@@ -19,3 +20,15 @@ network:
 
 database:
   url: "postgresql://crawler:crawler@localhost:5434/proteins"
+
+annotation_crawler:
+  page_size: 500
+  max_pages: 0
+  string_score_threshold: 700
+
+sources:
+  uniprot_search_url: "https://rest.uniprot.org/uniprotkb/search?query=organism_id%3A9606%20AND%20reviewed%3Atrue&format=tsv&fields=accession,id,gene_names,sequence,length"
+  goa_gaf_url: "https://ftp.ebi.ac.uk/pub/databases/GO/goa/HUMAN/goa_human.gaf.gz"
+  go_obo_url: "https://purl.obolibrary.org/obo/go/go-basic.obo"
+  string_links_url: "https://stringdb-downloads.org/download/protein.links.v12.0/9606.protein.links.v12.0.txt.gz"
+  string_aliases_url: "https://stringdb-downloads.org/download/protein.aliases.v12.0/9606.protein.aliases.v12.0.txt.gz"
