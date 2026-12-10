@@ -1,1 +1,110 @@
+# PPD-18 — Module đánh giá Fmax, AUPR, Smin theo chuẩn CAFA
 
+**Epic:** PPD-4 (Evaluation & Serving) · **Nhãn:** `evaluation` · **Trạng thái:** To Do
+**Bàn giao cho:** [PPD-13](../PPD-13/plan.md), [PPD-16](../PPD-16/plan.md), [PPD-19](../PPD-19/plan.md)
+
+## 1. Mục tiêu
+
+Cài đặt module tính Fmax, AUPR và Smin theo chuẩn CAFA, tính riêng cho từng namespace (MF, BP, CC). Module này là nguồn metric duy nhất cho mọi so sánh trong dự án.
+
+## 2. Phạm vi
+
+### Trong phạm vi
+- Hàm tính Fmax, AUPR, Smin từ điểm dự đoán và nhãn thật.
+- Unit test với ví dụ tính tay.
+- Xuất kết quả ra bảng CSV.
+- Hỗ trợ tính theo split và theo namespace.
+
+### Ngoài phạm vi
+- Sinh điểm dự đoán → [PPD-13](../PPD-13/plan.md), [PPD-16](../PPD-16/plan.md).
+- Bảng ablation → [PPD-19](../PPD-19/plan.md).
+- Chuẩn bị nhãn → [PPD-9](../PPD-9/plan.md).
+
+## 3. Liên kết với ticket khác
+
+| Ticket | Quan hệ | Nội dung bàn giao |
+| --- | --- | --- |
+| [PPD-9](../PPD-9/plan.md) | Đi trước | `splits`, `go_annotations_filtered` (nhãn thật) |
+| [PPD-13](../PPD-13/plan.md) | Đi sau | Dùng module để chọn checkpoint theo val Fmax |
+| [PPD-16](../PPD-16/plan.md) | Đi sau | Dùng module để báo cáo Fmax/AUPR trên test |
+| [PPD-19](../PPD-19/plan.md) | Đi sau | Dùng module cho cả 4 cấu hình ablation |
+| [PPD-20](../PPD-20/plan.md) | Tham chiếu | Điểm GO trả về API phải cùng thang đo |
+
+## 4. Thiết kế
+
+### 4.1 Định nghĩa metric
+- **Fmax**: quét ngưỡng `t` từ 0 đến 1 (bước 0.01), tính precision và recall trung bình theo protein, lấy `max_t (2PR/(P+R))`.
+- **AUPR**: diện tích dưới đường precision-recall, dùng `average_precision_score` của scikit-learn (micro hoặc macro, ghi rõ).
+- **Smin**: `min_t sqrt(ru(t)^2 + mi(t)^2)` với `ru` là recall không đủ (uncovered), `mi` là misinformation — theo công thức CAFA.
+- Tính riêng MF, BP, CC; không gộp namespace.
+
+### 4.2 Giao diện
+```python
+evaluate(pred_df, label_df, namespace, split="test") -> dict
+# {"fmax": float, "aupr": float, "smin": float, "n_proteins": int, "n_terms": int,
+#  "threshold_fmax": float}
+```
+
+### 4.3 Định dạng input
+- `pred_df`: `uniprot_id`, `go_id`, `score`.
+- `label_df`: `uniprot_id`, `go_id`, `namespace` (chỉ nhãn dương).
+- Protein không có nhãn dương: báo cáo riêng, không đưa vào mẫu số nếu theo chuẩn CAFA.
+
+## 5. Các bước triển khai
+
+### Step 1 — Chuẩn bị ví dụ tính tay
+- [ ] Tạo bộ dữ liệu nhỏ 3 protein, 4 GO term, điểm cụ thể.
+- [ ] Tính tay Fmax, AUPR, Smin và ghi vào `tests/fixtures/expected.md`.
+- [ ] Ghi công thức và nguồn tham chiếu vào `docs/metrics.md`.
+- [ ] Xác nhận cách xử lý protein không có nhãn.
+
+### Step 2 — Cài đặt metric
+- [ ] Tạo `evaluation/metrics.py` với `fmax`, `aupr`, `smin`.
+- [ ] Không dùng vòng lặp chậm; vector hóa bằng NumPy.
+- [ ] Hỗ trợ `micro`/`macro` cho AUPR, mặc định theo CAFA.
+- [ ] Xử lý trường hợp chia cho 0 (không có nhãn dương, không có dự đoán).
+
+### Step 3 — Ghép với dữ liệu dự án
+- [ ] Hàm `load_labels(namespace)` đọc từ `go_annotations_filtered`.
+- [ ] Hàm `load_predictions(path, model_version)`.
+- [ ] Join theo `uniprot_id`, kiểm tra protein thiếu nhãn hoặc thiếu dự đoán.
+- [ ] Lọc theo `split` từ bảng `splits`.
+
+### Step 4 — Xuất báo cáo
+- [ ] CLI: `python -m evaluation --pred ... --split test --out results/metrics.csv`.
+- [ ] CSV có cột: model, namespace, split, fmax, aupr, smin, n_proteins, timestamp.
+- [ ] Thêm script dựng bảng markdown từ CSV cho báo cáo.
+- [ ] Ghi log version dữ liệu và metric.
+
+### Step 5 — Kiểm thử
+- [ ] So khớp với ví dụ tính tay (sai số < 1e-6).
+- [ ] Test với dự đoán hoàn hảo: Fmax = 1, AUPR = 1, Smin = 0.
+- [ ] Test với dự đoán ngẫu nhiên: giá trị thấp.
+- [ ] Test dữ liệu rỗng: trả `nan` kèm cảnh báo, không crash.
+
+## 6. Kiểm thử và kiểm chứng
+
+- Kết quả khớp ví dụ tính tay.
+- Kết quả khớp với script CAFA chính thức (nếu có) trên cùng input.
+- Cùng input, cùng metric → cùng output qua nhiều lần chạy.
+
+## 7. Định nghĩa hoàn thành (DoD)
+
+- [ ] Ba metric chạy đúng theo chuẩn CAFA, có unit test.
+- [ ] Kết quả xuất ra CSV.
+- [ ] Có tài liệu công thức và cách xử lý biên.
+- [ ] [PPD-13](../PPD-13/plan.md), [PPD-16](../PPD-16/plan.md), [PPD-19](../PPD-19/plan.md) dùng được module này.
+
+## 8. Rủi ro và cách giảm thiểu
+
+| Rủi ro | Ảnh hưởng | Giảm thiểu |
+| --- | --- | --- |
+| Hiểu sai công thức CAFA | Số liệu sai | Đối chiếu ví dụ tính tay và script chính thức |
+| Nhãn thiếu do lọc | Metric không so sánh được | Ghi rõ phiên bản nhãn |
+| NaN khi chia 0 | Báo cáo lỗi | Xử lý biên, test rỗng |
+| Khác biệt micro/macro | So sánh lệch | Chốt một chế độ, ghi trong tài liệu |
+
+## 9. Câu hỏi mở
+
+- Dùng AUPR micro hay macro?
+- Có áp dụng lan truyền ontology (true path rule) trước khi tính metric không?

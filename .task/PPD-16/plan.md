@@ -1,1 +1,122 @@
+# PPD-16 — Huấn luyện GNN (GraphSAGE/GAT) dự đoán nhãn GO trên PPI
 
+**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `graph`, `model` · **Trạng thái:** To Do
+**Phụ thuộc:** [PPD-9](../PPD-9/plan.md), [PPD-13](../PPD-13/plan.md), [PPD-15](../PPD-15/plan.md)
+**Bàn giao cho:** [PPD-19](../PPD-19/plan.md), [PPD-20](../PPD-20/plan.md), [PPD-18](../PPD-18/plan.md)
+
+## 1. Mục tiêu
+
+Huấn luyện GraphSAGE hoặc GAT để dự đoán đa nhãn GO. Node feature là embedding DeepFRI. So sánh với baseline GO head ở [PPD-13](../PPD-13/plan.md) trên cùng split.
+
+## 2. Phạm vi
+
+### Trong phạm vi
+- Model GraphSAGE và GAT, phân loại đa nhãn theo namespace.
+- Train/val/test theo bảng `splits`.
+- Kết quả đa seed (ít nhất 3) kèm độ lệch chuẩn.
+- Báo cáo Fmax và AUPR trên test (dùng module của [PPD-18](../PPD-18/plan.md)).
+
+### Ngoài phạm vi
+- Export đồ thị → [PPD-15](../PPD-15/plan.md).
+- Baseline sequence-only (ESM-2) → [PPD-19](../PPD-19/plan.md).
+- Bảng ablation tổng hợp → [PPD-19](../PPD-19/plan.md).
+
+## 3. Liên kết với ticket khác
+
+| Ticket | Quan hệ | Nội dung bàn giao |
+| --- | --- | --- |
+| [PPD-15](../PPD-15/plan.md) | Đi trước | `Data` PyG: `x`, `edge_index`, mask |
+| [PPD-9](../PPD-9/plan.md) | Đi trước | `splits` và nhãn GO đã lọc |
+| [PPD-13](../PPD-13/plan.md) | Đi trước | Baseline structure-only để so sánh |
+| [PPD-18](../PPD-18/plan.md) | Đi sau | Tính Fmax, AUPR, Smin theo chuẩn CAFA |
+| [PPD-19](../PPD-19/plan.md) | Đi sau | Cấu hình "fusion" trong bảng ablation dùng kết quả này |
+| [PPD-17](../PPD-17/plan.md) | Song song | Dùng chung đồ thị và embedding |
+| [PPD-20](../PPD-20/plan.md) | Đi sau | Có thể dùng checkpoint để dự đoán trong API |
+
+## 4. Thiết kế
+
+### 4.1 Kiến trúc
+```
+GraphSAGE: SAGEConv(D, 256) -> ReLU -> Dropout -> SAGEConv(256, 256) -> ReLU -> Linear(256, C)
+GAT:       GATConv(D, 4 heads) -> ELU -> Dropout -> GATConv(...) -> Linear(..., C)
+```
+- Loss: `BCEWithLogitsLoss`, có `pos_weight`.
+- Train minh bạch: chỉ dùng `train_mask` để tính loss, `val_mask` để early stopping.
+
+### 4.2 So sánh công bằng
+- Dùng đúng `Data` từ [PPD-15](../PPD-15/plan.md), không đổi mask.
+- So sánh với [PPD-13](../PPD-13/plan.md) trên cùng tập test, cùng module metric của [PPD-18](../PPD-18/plan.md).
+- Ghi rõ: GNN có thêm thông tin hàng xóm, nên chênh lệch phản ánh đóng góp của PPI.
+
+### 4.3 Output
+```
+models/gnn/{model}/{namespace}/checkpoint.pt
+models/gnn/{model}/{namespace}/metrics.json
+processed/gnn_predictions/{model}/{namespace}.parquet
+```
+
+## 5. Các bước triển khai
+
+### Step 1 — Chuẩn bị môi trường
+- [ ] Thêm PyTorch Geometric vào môi trường train (không cần trong image DeepFRI).
+- [ ] Load `Data` từ [PPD-15](../PPD-15/plan.md), kiểm tra shape và mask.
+- [ ] Tạo `models/gnn/` với `train.py`, `model.py`, `config.yaml`.
+- [ ] Cố định seed cho torch, numpy, và split.
+
+### Step 2 — Cài đặt model
+- [ ] Viết lớp GraphSAGE 2 layer với chuẩn hóa đầu ra.
+- [ ] Viết lớp GAT 2 layer với số head cấu hình được.
+- [ ] Thêm tùy chọn `--model graphsage|gat`.
+- [ ] Kiểm tra forward pass với batch nhỏ trước khi train.
+
+### Step 3 — Train
+- [ ] Train chỉ trên `train_mask`, đánh giá trên `val_mask` mỗi epoch.
+- [ ] Early stopping theo val Fmax (hoặc val AUPR), patience 20.
+- [ ] Lưu checkpoint tốt nhất, log loss và metric theo epoch.
+- [ ] Train riêng cho MF, BP, CC.
+
+### Step 4 — Đa seed
+- [ ] Chạy ít nhất 3 seed cho cấu hình tốt nhất.
+- [ ] Ghi mean và std của Fmax, AUPR trên test.
+- [ ] Lưu danh sách seed vào `metrics.json`.
+
+### Step 5 — So sánh với baseline
+- [ ] Lấy điểm test của [PPD-13](../PPD-13/plan.md), tính metric bằng cùng module.
+- [ ] Lập bảng so sánh baseline và GNN.
+- [ ] Ghi kết luận: PPI có giúp hay không, theo từng namespace.
+- [ ] Gửi số liệu cho [PPD-19](../PPD-19/plan.md).
+
+### Step 6 — Kiểm thử
+- [ ] Test model trên đồ thị 20 node tự tạo, loss giảm.
+- [ ] Test protein bậc 0 không gây lỗi.
+- [ ] Test load checkpoint và sinh lại đúng điểm.
+- [ ] Kiểm tra không dùng test trong early stopping.
+
+## 6. Kiểm thử và kiểm chứng
+
+- Fmax trên test ổn định qua 3 seed.
+- GNN tốt hơn baseline không dùng graph (theo tiêu chí trong ticket epic).
+- Không rò rỉ: model không thấy nhãn hoặc đặc trưng của test.
+- Kết quả lưu đủ để [PPD-19](../PPD-19/plan.md) dựng bảng ablation.
+
+## 7. Định nghĩa hoàn thành (DoD)
+
+- [ ] Có checkpoint cho GraphSAGE và/hoặc GAT ở cả ba namespace.
+- [ ] Báo cáo Fmax và AUPR trên test.
+- [ ] Có kết quả đa seed và độ lệch chuẩn.
+- [ ] Có bảng so sánh với baseline [PPD-13](../PPD-13/plan.md).
+- [ ] Bàn giao số liệu cho [PPD-19](../PPD-19/plan.md).
+
+## 8. Rủi ro và cách giảm thiểu
+
+| Rủi ro | Ảnh hưởng | Giảm thiểu |
+| --- | --- | --- |
+| Đồ thị lớn, hết RAM | Không train được | Neighbor sampling, chỉ dùng subgraph MVP |
+| Over-smoothing | Kết quả kém | 2 layer, dropout, residual |
+| Nhãn mất cân bằng | Đoán toàn âm | `pos_weight`, chọn ngưỡng theo val |
+| So sánh không công bằng | Kết luận sai | Cùng split, cùng metric, cùng seed set |
+
+## 9. Câu hỏi mở
+
+- Chọn GraphSAGE hay GAT làm model chính?
+- Có dùng `edge_attr` (score STRING) trong message passing không?

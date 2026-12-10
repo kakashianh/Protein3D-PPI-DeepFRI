@@ -1,1 +1,154 @@
+# PPD-20 — FastAPI endpoint dự đoán chức năng và truy vấn protein lân cận
 
+**Epic:** PPD-4 (Evaluation & Serving) · **Nhãn:** `api`, `demo` · **Trạng thái:** To Do
+**Phụ thuộc:** [PPD-11](../PPD-11/plan.md), [PPD-12](../PPD-12/plan.md), [PPD-14](../PPD-14/plan.md), [PPD-17](../PPD-17/plan.md), [PPD-19](../PPD-19/plan.md)
+**Bàn giao:** demo cuối của epic PPD-4
+
+## 1. Mục tiêu
+
+Cung cấp endpoint `POST` nhận UniProt ID hoặc file PDB/mmCIF. Trả về:
+- Nhãn GO dự đoán kèm điểm.
+- Top-k protein tương tự từ Milvus.
+- Cụm Leiden của protein đó.
+
+API chạy trong Docker Compose cùng Milvus và JanusGraph, có tài liệu OpenAPI và ví dụ `curl`.
+
+## 2. Phạm vi
+
+### Trong phạm vi
+- Endpoint dự đoán theo UniProt ID và theo file upload.
+- Endpoint truy vấn lân cận PPI (bậc 1).
+- Endpoint health check.
+- Xử lý lỗi đầu vào rõ ràng.
+- Docker Compose, tài liệu, ví dụ `curl`.
+
+### Ngoài phạm vi
+- Huấn luyện model → [PPD-13](../PPD-13/plan.md), [PPD-16](../PPD-16/plan.md), [PPD-19](../PPD-19/plan.md).
+- Nạp dữ liệu vào Milvus/JanusGraph → [PPD-12](../PPD-12/plan.md), [PPD-14](../PPD-14/plan.md).
+- Phân quyền, xác thực người dùng, tính phí → không làm trong MVP.
+
+## 3. Liên kết với ticket khác
+
+| Ticket | Quan hệ | Nội dung bàn giao |
+| --- | --- | --- |
+| [PPD-11](../PPD-11/plan.md) | Đi trước | Hàm `predict()` và embedding mới nhất |
+| [PPD-12](../PPD-12/plan.md) | Đi trước | `search_by_vector`, `search_by_uniprot`, `get_by_id` |
+| [PPD-14](../PPD-14/plan.md) | Đi trước | `neighbors_1(uid, limit)` |
+| [PPD-17](../PPD-17/plan.md) | Đi trước | Mapping protein → `cluster_id`, `cluster_stats` |
+| [PPD-19](../PPD-19/plan.md) | Đi trước | Chọn cấu hình/model tốt nhất để phục vụ |
+| [PPD-10](../PPD-10/plan.md) | Đi trước | Image DeepFRI để chạy inference khi nhận file mới |
+| [PPD-18](../PPD-18/plan.md) | Tham chiếu | Thang điểm GO phải khớp module đánh giá |
+
+## 4. Thiết kế
+
+### 4.1 Endpoint
+| Method | Path | Mô tả |
+| --- | --- | --- |
+| `GET` | `/health` | Trạng thái API và kết nối Milvus/JanusGraph |
+| `POST` | `/predict` | Body JSON `{"uniprot_id": "P04637", "top_k": 10}` |
+| `POST` | `/predict/structure` | Upload file `.pdb` / `.cif`, form-data |
+| `GET` | `/protein/{uniprot_id}/neighbors?hops=1&limit=20` | Lân cận PPI |
+| `GET` | `/protein/{uniprot_id}/cluster` | Cụm Leiden và thống kê cụm |
+
+### 4.2 Response `/predict`
+```json
+{
+  "uniprot_id": "P04637",
+  "gene_name": "TP53",
+  "go_predictions": [{"go_id": "GO:0006281", "name": "DNA repair", "namespace": "BP", "score": 0.87}],
+  "similar_proteins": [{"uniprot_id": "...", "gene_name": "...", "score": 0.95}],
+  "cluster": {"cluster_id": 12, "size": 34, "disease_ratio": 0.41},
+  "model_version": "deepfri_gcn_v1"
+}
+```
+
+### 4.3 Xử lý lỗi
+| Trường hợp | HTTP | Mã lỗi |
+| --- | --- | --- |
+| UniProt ID không có | 404 | `PROTEIN_NOT_FOUND` |
+| File sai định dạng | 422 | `INVALID_STRUCTURE_FILE` |
+| File quá lớn | 413 | `FILE_TOO_LARGE` |
+| Milvus/JanusGraph không kết nối được | 503 | `DEPENDENCY_UNAVAILABLE` |
+| Lỗi nội bộ | 500 | `INTERNAL_ERROR` |
+
+### 4.4 Cấu trúc project
+```
+api/main.py          # FastAPI app
+api/routers/         # predict, protein, health
+api/services/        # milvus, graph, cluster, inference
+api/models/          # pydantic schema
+api/Dockerfile
+docker-compose.yml
+```
+
+## 5. Các bước triển khai
+
+### Step 1 — Khung API
+- [ ] Tạo `api/` với FastAPI, pydantic schema cho request/response.
+- [ ] Cấu hình bằng biến môi trường (host Milvus, host Gremlin, đường dẫn model).
+- [ ] Thêm middleware log request ID và thời gian xử lý.
+- [ ] Viết `GET /health` kiểm tra kết nối các dịch vụ.
+
+### Step 2 — Endpoint theo UniProt ID
+- [ ] Lấy embedding và điểm GO từ Milvus theo `uniprot_id`.
+- [ ] Lấy top-k protein tương tự bằng `search_by_vector`.
+- [ ] Lấy cụm Leiden từ Parquet hoặc PostgreSQL của [PPD-17](../PPD-17/plan.md).
+- [ ] Trả lỗi `404` với mã rõ ràng khi ID không tồn tại.
+
+### Step 3 — Endpoint nhận file cấu trúc
+- [ ] Nhận file upload, kiểm tra đuôi và kích thước.
+- [ ] Chạy parse mmCIF và tính contact map theo đúng logic của [PPD-7](../PPD-7/plan.md) / [PPD-8](../PPD-8/plan.md).
+- [ ] Gọi `predict()` của [PPD-11](../PPD-11/plan.md) trong image DeepFRI.
+- [ ] Trả kết quả mà không ghi vào Milvus (không làm bẩn dữ liệu), trừ khi có cờ `store=true`.
+
+### Step 4 — Endpoint lân cận
+- [ ] Gọi `neighbors_1` của [PPD-14](../PPD-14/plan.md), giới hạn `limit`.
+- [ ] Hỗ trợ `hops=1` hoặc `2`, mặc định 1.
+- [ ] Trả danh sách có `gene_name` và `score`.
+
+### Step 5 — Docker Compose
+- [ ] Thêm service `api` vào compose, phụ thuộc `milvus`, `janusgraph`.
+- [ ] Thêm `healthcheck` và `depends_on: condition: service_healthy`.
+- [ ] Chạy `docker compose up` và kiểm tra toàn hệ thống khởi động được.
+- [ ] Ghi lại thời gian khởi động và dung lượng RAM cần thiết.
+
+### Step 6 — Tài liệu và ví dụ
+- [ ] Kiểm tra `/docs` hiển thị đủ schema OpenAPI, có mô tả từng endpoint.
+- [ ] Viết `docs/api_examples.md` với ví dụ `curl` cho từng endpoint.
+- [ ] Thêm ví dụ response mẫu và mã lỗi.
+- [ ] Ghi rõ giới hạn: kích thước file, số `top_k`, thời gian xử lý.
+
+### Step 7 — Kiểm thử
+- [ ] Test `/health` khi tắt Milvus: trả `503`.
+- [ ] Test `/predict` với ID hợp lệ, ID không tồn tại, ID sai định dạng.
+- [ ] Test upload file hợp lệ và file rỗng.
+- [ ] Test `top_k` vượt giới hạn: trả `422`.
+
+## 6. Kiểm thử và kiểm chứng
+
+- `docker compose up` khởi động cả API, Milvus, JanusGraph.
+- Ví dụ `curl` trong tài liệu chạy được và trả kết quả đúng.
+- Mã lỗi khớp bảng ở 4.3.
+- Thời gian phản hồi `/predict` với ID có sẵn dưới 1 giây.
+
+## 7. Định nghĩa hoàn thành (DoD)
+
+- [ ] API chạy trong Docker, có ví dụ request.
+- [ ] Có tài liệu OpenAPI và `curl` cho từng endpoint.
+- [ ] Xử lý lỗi đầu vào rõ ràng (ID không tồn tại, file không hợp lệ).
+- [ ] Trả nhãn GO, top-k protein tương tự, cụm Leiden.
+- [ ] Demo chạy được từ đầu đến cuối trên máy sạch.
+
+## 8. Rủi ro và cách giảm thiểu
+
+| Rủi ro | Ảnh hưởng | Giảm thiểu |
+| --- | --- | --- |
+| API phụ thuộc 3 dịch vụ | Khó khởi động | Healthcheck, thông báo lỗi rõ, tài liệu thứ tự khởi động |
+| Inference file mới chậm | Timeout | Giới hạn kích thước, timeout rõ, trả 202 nếu cần |
+| Milvus/JanusGraph hết RAM | API lỗi | Giới hạn dung lượng, hướng dẫn cấu hình tối thiểu |
+| Điểm GO khác thang đo với báo cáo | Số liệu không khớp | Dùng cùng model và ngưỡng với [PPD-18](../PPD-18/plan.md) |
+
+## 9. Câu hỏi mở
+
+- Có cần lưu kết quả dự đoán từ file upload không?
+- Có giới hạn số request mỗi phút cho demo công khai không?
