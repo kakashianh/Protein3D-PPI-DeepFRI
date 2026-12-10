@@ -73,7 +73,7 @@ the database URL. These environment variables override it:
 ## Docker
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres   # Postgres mở cổng 5434 trên máy
 docker compose run --rm crawler --init-db
 docker compose run --rm -v "$PWD/ids.csv:/tmp/ids.csv" crawler --input /tmp/ids.csv
 ```

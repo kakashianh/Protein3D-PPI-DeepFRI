@@ -18,4 +18,4 @@ network:
   alphafold_prediction_url: "https://alphafold.ebi.ac.uk/api/prediction"
 
 database:
-  url: "postgresql://crawler:crawler@localhost:5432/proteins"
+  url: "postgresql://crawler:crawler@localhost:5434/proteins"
