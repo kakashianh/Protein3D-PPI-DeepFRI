@@ -2,6 +2,7 @@
 
 **Epic:** PPD-1 (Data Ingestion) · **Nhãn:** `crawler`, `data` · **Trạng thái:** To Do
 **Bàn giao cho:** [PPD-7](../PPD-7/plan.md), [PPD-8](../PPD-8/plan.md), [PPD-11](../PPD-11/plan.md)
+**Triển khai:** nhánh `feat/PPD-5-structure-crawler`, PR #3 (chờ merge)
 
 ## 1. Mục tiêu
 
@@ -67,55 +68,65 @@ Index: `(status)`, `(source)`.
 ## 5. Các bước triển khai
 
 ### Step 1 — Khung project và cấu hình
-- [ ] Tạo package `ingestion/structure_crawler/` với `client.py`, `pipeline.py`, `db.py`, `cli.py`.
-- [ ] Thêm `pyproject.toml` hoặc `requirements.txt` (httpx, tenacity, psycopg, pydantic).
-- [ ] Viết `config.yaml`: base URL, timeout, số worker, giới hạn rate, đường dẫn volume.
-- [ ] Đọc cấu hình qua biến môi trường, không hard-code.
+- [x] Tạo package `ingestion/structure_crawler/` với `client.py`, `pipeline.py`, `db.py`, `cli.py`.
+- [x] Thêm `requirements.txt` (httpx, tenacity, psycopg, PyYAML, pytest). Không dùng pydantic.
+- [x] Viết `config.yaml`: base URL, timeout, số worker, giới hạn rate, đường dẫn volume.
+- [x] Đọc cấu hình qua biến môi trường, không hard-code.
 
 ### Step 2 — Truy vấn nguồn cấu trúc
-- [ ] Viết hàm `resolve_pdb(uniprot_id)` gọi RCSB UniProt API, chọn entry tốt nhất.
-- [ ] Viết hàm `resolve_alphafold(uniprot_id)` kiểm tra sự tồn tại của file model.
-- [ ] Ghi log lý do khi fallback từ PDB sang AlphaFold.
+- [x] Viết hàm `resolve_pdb(uniprot_id)` gọi RCSB Search API, sắp xếp theo độ phân giải, chọn entry tốt nhất.
+- [x] Viết hàm `resolve_alphafold(uniprot_id)` gọi API prediction, lấy `cifUrl` và version hiện tại.
+- [x] Ghi log lý do khi fallback từ PDB sang AlphaFold.
 - [ ] Cache kết quả resolve để chạy lại không gọi API lặp lại.
+  - Ghi chú: chưa làm. Chưa cần cho MVP; chạy lại đã bỏ qua protein đã tải.
 
 ### Step 3 — Downloader có retry và rate limit
-- [ ] Cài retry với backoff (tenacity), tối đa 3 lần, chỉ retry lỗi 5xx và timeout.
-- [ ] Giới hạn số request/giây theo khuyến nghị của RCSB.
-- [ ] Tải về file tạm rồi `os.replace` để tránh file dở.
-- [ ] Tính `sha256` sau khi tải.
-- [ ] Kiểm tra file mmCIF hợp lệ sơ bộ (có block `data_`, có `_atom_site`).
+- [x] Cài retry với backoff (tenacity), tối đa 3 lần, chỉ retry lỗi 5xx, 429 và timeout.
+- [x] Giới hạn số request/giây theo khuyến nghị của RCSB (mặc định 5 req/s).
+- [x] Tải về file tạm rồi `os.replace` để tránh file dở.
+- [x] Tính `sha256` sau khi tải.
+- [x] Kiểm tra file mmCIF hợp lệ sơ bộ (có block `data_`, có `_atom_site`).
 
 ### Step 4 — Ghi metadata và chống tải trùng (idempotent)
-- [ ] Tạo migration SQL cho bảng `protein_records`.
-- [ ] `INSERT ... ON CONFLICT (uniprot_id) DO UPDATE` chỉ khi `status != 'downloaded'` hoặc version đổi.
-- [ ] Bỏ qua protein đã có `status='downloaded'` và file còn tồn tại với `sha256` khớp.
-- [ ] Ghi `failed` kèm `error` để lần chạy sau thử lại.
+- [x] Tạo migration SQL cho bảng `protein_records`.
+- [x] `INSERT ... ON CONFLICT (uniprot_id) DO UPDATE` khi ghi bản ghi mới.
+- [x] Bỏ qua protein đã có `status='downloaded'` và file còn tồn tại với `sha256` khớp.
+- [x] Ghi `failed` kèm `error` để lần chạy sau thử lại.
+  - Ghi chú: lần chạy sau chỉ thử lại khi dùng `--retry-failed` hoặc file đã mất.
 
 ### Step 5 — CLI và đóng gói
-- [ ] Lệnh `python -m structure_crawler --input ids.csv --limit 100`.
-- [ ] Hỗ trợ `--retry-failed` để chỉ chạy lại bản ghi lỗi.
-- [ ] Dockerfile dựa trên image Python slim, chạy bằng user không phải root.
-- [ ] Thêm service vào `docker-compose.yml` cùng PostgreSQL và volume `data_volume`.
+- [x] Lệnh `python -m structure_crawler --input ids.csv --limit 100`.
+- [x] Hỗ trợ `--retry-failed` để chỉ chạy lại bản ghi lỗi.
+- [x] Dockerfile dựa trên image Python slim, chạy bằng user không phải root.
+- [x] Thêm service vào `docker-compose.yml` cùng PostgreSQL và volume `data_volume`.
+- [x] Thêm `--dry-run` để chạy không cần PostgreSQL.
 
 ### Step 6 — Kiểm thử
-- [ ] Unit test với HTTP mock cho 3 tình huống: có PDB, không có PDB, API lỗi.
-- [ ] Test idempotent: chạy 2 lần, số bản ghi và số file không tăng.
+- [x] Unit test với HTTP mock cho 3 tình huống: có PDB, không có PDB, API lỗi.
+- [x] Test idempotent: chạy 2 lần, số bản ghi và số file không tăng.
 - [ ] Chạy thật trên 20 UniProt ID mẫu, ghi lại thời gian và tỉ lệ thành công.
+  - Ghi chú: mới chạy thật 2 ID (P00533, P04637), tải đủ 2/2. Chờ danh sách ID từ [PPD-6](../PPD-6/plan.md).
 
 ## 6. Kiểm thử và kiểm chứng
 
-- Mở 5 file tải về bằng Biotite/PyMOL, kiểm tra không lỗi parse.
-- Đối chiếu số file trong `raw/` với số bản ghi `status='downloaded'`.
-- Kiểm tra log có ghi nguồn, ngày tải, phiên bản cho từng protein.
+- [ ] Mở 5 file tải về bằng Biotite/PyMOL, kiểm tra không lỗi parse.
+  - Ghi chú: chưa làm. Mới kiểm tra header `data_` và `_atom_site`.
+- [ ] Đối chiếu số file trong `raw/` với số bản ghi `status='downloaded'`.
+  - Ghi chú: chưa chạy với PostgreSQL thật. Test dùng repository giả.
+- [ ] Kiểm tra log có ghi nguồn, ngày tải, phiên bản cho từng protein.
+  - Ghi chú: log đã có nguồn và phiên bản; chưa có ngày tải trong dòng log.
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
 - [ ] File gốc và metadata đầy đủ cho toàn bộ danh sách MVP.
-- [ ] Có retry và rate limit theo API của RCSB/AlphaFold.
-- [ ] Chạy lại không tải trùng, kiểm tra qua `protein_records`.
-- [ ] Có log lỗi cho từng file thất bại.
-- [ ] Hướng dẫn chạy trong `README.md` của module.
+  - Ghi chú: chờ danh sách từ [PPD-6](../PPD-6/plan.md) và PostgreSQL.
+- [x] Có retry và rate limit theo API của RCSB/AlphaFold.
+- [x] Chạy lại không tải trùng, kiểm tra qua `protein_records`.
+  - Ghi chú: đã test bằng repository giả; chưa test với PostgreSQL thật.
+- [x] Có log lỗi cho từng file thất bại.
+- [x] Hướng dẫn chạy trong `README.md` của module.
 - [ ] Bàn giao danh sách `uniprot_id` đã tải cho [PPD-7](../PPD-7/plan.md).
+  - Ghi chú: chờ chạy xong danh sách MVP.
 
 ## 8. Rủi ro và cách giảm thiểu
 

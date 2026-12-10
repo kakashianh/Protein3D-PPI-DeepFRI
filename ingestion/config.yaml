@@ -1,0 +1,21 @@
+crawler:
+  timeout_seconds: 30
+  retries: 3
+  retry_wait_seconds: 1.0
+  rate_limit_per_second: 5
+  workers: 4
+  max_pdb_candidates: 5
+  user_agent: "Protein3D-PPI-DeepFRI structure-crawler/0.1"
+
+paths:
+  data_root: "./data"
+  raw_dir: "raw"
+
+network:
+  rcsb_search_url: "https://search.rcsb.org/rcsbsearch/v2/query"
+  rcsb_entry_url: "https://data.rcsb.org/rest/v1/core/entry"
+  rcsb_file_url: "https://files.rcsb.org/download"
+  alphafold_prediction_url: "https://alphafold.ebi.ac.uk/api/prediction"
+
+database:
+  url: "postgresql://crawler:crawler@localhost:5432/proteins"
