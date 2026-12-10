@@ -1,0 +1,17 @@
+# Project rules
+
+## Git workflow
+
+- Never commit directly to `main`.
+- For every change, create a new branch with a clear name, for example
+  `feat/PPD-5-structure-crawler` or `fix/postgres-port`.
+- Commit with a short message that says why the change was made.
+- Push the branch to GitHub.
+- Open a pull request with `gh pr create --base main --head <branch>`.
+- Do not merge the pull request unless the user asks.
+
+## Local setup
+
+- Python: create `ingestion/.venv` and install `ingestion/requirements.txt`.
+- Database: `docker compose up -d postgres`. Postgres is published on host
+  port `5434` because port `5432` is used by another project on this machine.
