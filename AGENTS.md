@@ -3,7 +3,7 @@
 ## Git workflow
 
 - Never commit directly to `main`.
-- For every change, create a new branch with a clear name, for example
+- For every change, create a new branch from main-branch with a clear name, for example
   `feat/PPD-5-structure-crawler` or `fix/postgres-port`.
 - Commit with a short message that says why the change was made.
 - Push the branch to GitHub.
