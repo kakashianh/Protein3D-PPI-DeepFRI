@@ -137,3 +137,74 @@ Tests:
 ```bash
 python -m pytest -q
 ```
+
+## PPD-7 — Parse mmCIF into residues
+
+Reads the mmCIF files recorded in `protein_records` and writes one
+residue-level Parquet table. Biotite parses each file; Biopython is the
+fallback when Biotite cannot read it. A broken file is logged and the job
+continues.
+
+Install the extra dependencies and set the Python worker path (Spark needs it
+on Windows when you use a virtual environment):
+
+```bash
+pip install -r processing/requirements.txt
+export PYSPARK_PYTHON="$PWD/ingestion/.venv/Scripts/python.exe"
+```
+
+Run from `processing/`:
+
+```bash
+cd processing
+python -m parse_cif                       # all downloaded files
+python -m parse_cif --limit 20            # quick run
+python -m parse_cif --ids-file my_ids.txt # only these UniProt IDs
+python -m parse_cif --retry-errors        # parse only the proteins in _errors/
+```
+
+Options: `--data-root`, `--output`, `--errors-dir`, `--proteins`,
+`--database-url`, `--partitions`, `--master`,
+`--driver-memory`, `--shuffle-partitions`, `--json`.
+
+Output under `ingestion/data/processed/residues/`:
+
+```
+source=*/uniprot_id_prefix=*/part-*.parquet
+_summary.json            file/residue counts, mismatch count, duration
+_errors/part-*.jsonl     one line per failed file with the reason
+```
+
+Columns of the residue table:
+
+| Column | Meaning |
+| --- | --- |
+| `uniprot_id` | UniProt accession, joins with the PPD-6 `proteins` table |
+| `source` | `pdb` or `alphafold` |
+| `source_id` | PDB ID or AlphaFold model name |
+| `chain_id` | Chain kept for this entry |
+| `residue_index` | 1-based order in the kept chain |
+| `residue_name` | 3-letter residue name |
+| `residue_one_letter` | 1-letter code, `X` for unknown or modified residues |
+| `ca_x`, `ca_y`, `ca_z` | Cα coordinates in Å, null when the residue has no Cα |
+| `b_factor` | B-factor of the Cα atom |
+| `plddt` | pLDDT from the B-factor column, only for `source = alphafold` |
+| `is_missing_ca` | true when the residue has no Cα atom |
+| `sequence_mismatch` | true when the residue count differs from `proteins.length` |
+
+Rules:
+
+- Only ATOM records and amino-acid HETATM records are kept. Water, ions and
+  ligands are dropped.
+- Only the first model is read.
+- Only the chain with the most residues is kept; `chain_id` records which one.
+- Alternate locations keep the atom with the highest occupancy; blank altloc
+  wins a tie.
+- `residue_index` follows the order of residues in the kept chain.
+
+Tests (Spark runs in local mode):
+
+```bash
+cd processing
+python -m pytest -q
+```
