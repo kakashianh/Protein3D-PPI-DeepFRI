@@ -66,16 +66,16 @@ Bảng `go_head_predictions`: `uniprot_id`, `go_id`, `score`, `namespace`, `spli
 
 Kích thước dữ liệu cần đưa lên:
 
-| Dữ liệu | 2.000–3.000 protein | 20.000 protein |
-| --- | --- | --- |
-| `embeddings` (1024 float32) | 8–12 MB | khoảng 80 MB |
-| `splits` + nhãn GO đã lọc | vài MB | vài chục MB |
+| Dữ liệu | 100 protein demo |
+| --- | --- |
+| `embeddings` (1024 float32) | khoảng 0,4 MB |
+| `splits` + nhãn GO đã lọc | dưới 1 MB |
 
 - Chỉ đưa lên Colab ba file: `splits`, `embeddings`, nhãn GO đã lọc.
-- Không đưa `raw/*.cif` và `contact_maps/*.npy` lên Colab. 20.000 ma trận 269×269 float32 khoảng 5–6 GB, và Colab xoá disk sau phiên.
+- Không cần đưa `raw/*.cif` lên Colab. 100 ma trận `.npy` chỉ khoảng 30 MB, nhưng train GO head không dùng đến.
 - Không crawl data trên Colab. Crawl ở local, xem [PPD-5](../PPD-5/plan.md) mục 4.4.
-- Train GO head trên T4 chỉ mất vài phút đến vài chục phút với data cỡ này, nên Colab free là đủ.
-- Chỉ tăng lên 5.000–10.000 protein khi Fmax trên val còn tăng sau khi tăng data.
+- Train GO head với 100 protein chỉ mất vài giây trên T4, nên Colab free là quá đủ.
+- **Đây là demo:** với 100 protein, Fmax chỉ để chứng minh pipeline chạy, không dùng để so sánh model. Muốn so sánh cần ít nhất 1.000 protein.
 
 ## 5. Các bước triển khai
 

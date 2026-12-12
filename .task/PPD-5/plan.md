@@ -65,18 +65,19 @@ raw/{uniprot_id}/manifest.json
 
 Index: `(status)`, `(source)`.
 
-### 4.4 Quy mô crawl cho MVP
+### 4.4 Quy mô crawl cho demo
 
-Không crawl hết 20.429 protein human reviewed ngay. Crawl theo batch, dừng lại khi model bão hoà.
+Dự án chỉ để demo, nên chỉ crawl **100 protein**. Không crawl toàn bộ 20.429 protein human reviewed.
 
-| Batch | Số protein | Dung lượng raw ước lượng | Dùng cho |
+| Mức | Số protein | Raw ước lượng | Ghi chú |
 | --- | --- | --- | --- |
-| MVP | 2.000–3.000 | 1–6 GB | [PPD-9](../PPD-9/plan.md), [PPD-13](../PPD-13/plan.md) |
-| Mở rộng 1 | 5.000–10.000 | 3–20 GB | Khi val Fmax còn tăng |
-| Toàn bộ | 20.429 | 10–60 GB | Chỉ khi thật cần |
+| Demo (chốt) | 100 | khoảng 40 MB | Dùng cho [PPD-9](../PPD-9/plan.md), [PPD-13](../PPD-13/plan.md) |
+| Mở rộng | 2.000–3.000 | 1–6 GB | Chỉ khi cần so sánh định lượng |
+| Toàn bộ | 20.429 | 10–60 GB | Không làm trong demo |
 
-- Dung lượng suy từ data hiện có: 2 file mmCIF, trung bình 0,4 MB/file. AlphaFold thường 1–3 MB/file. Chưa đo trên toàn bộ.
-- Ưu tiên protein đã có nhãn GO, để batch nào cũng dùng được cho train.
+- Dung lượng suy từ data hiện có: 2 file mmCIF, trung bình 0,4 MB/file. AlphaFold thường 1–3 MB/file.
+- Chọn 100 protein đã có cấu trúc và ít nhất một nhãn GO, trải đều vài họ protein để demo có ý nghĩa.
+- 100 protein là mức tối thiểu để chạy hết pipeline. Không dùng để kết luận về chất lượng model.
 - Không crawl trên Colab. Crawl ở local, chỉ đưa file đã xử lý lên Colab.
 
 ## 5. Các bước triển khai
@@ -119,7 +120,7 @@ Không crawl hết 20.429 protein human reviewed ngay. Crawl theo batch, dừng 
 - [x] Unit test với HTTP mock cho 3 tình huống: có PDB, không có PDB, API lỗi.
 - [x] Test idempotent: chạy 2 lần, số bản ghi và số file không tăng.
 - [ ] Chạy thật trên 20 UniProt ID mẫu, ghi lại thời gian và tỉ lệ thành công.
-- [ ] Chạy theo batch 500 ID đến 2.000–3.000 protein (mục 4.4), ghi thời gian mỗi batch.
+- [ ] Chạy đủ 100 protein của tập demo (mục 4.4), ghi thời gian và tỉ lệ thành công.
   - Ghi chú: mới chạy thật 2 ID (P00533, P04637), tải đủ 2/2. Chờ danh sách ID từ [PPD-6](../PPD-6/plan.md).
 
 ## 6. Kiểm thử và kiểm chứng
@@ -155,4 +156,4 @@ Không crawl hết 20.429 protein human reviewed ngay. Crawl theo batch, dừng 
 ## 9. Câu hỏi mở
 
 - Có cần tải cả phức hợp (multi-chain) hay chỉ single chain?
-- Volume khoảng 10 GB là đủ cho 2.000–3.000 protein (mục 4.4). Xác nhận lại khi chạy batch thật.
+- Volume khoảng 1 GB là đủ cho 100 protein demo (mục 4.4).

@@ -72,7 +72,7 @@ contacts             ─┘                                      └────
 
 - Colab free: GPU T4 16 GB, phiên khoảng 12 giờ, RAM khoảng 12 GB, disk bị xoá sau phiên.
 - Cách gọn nhất: copy `processed/contact_maps/` (hoặc bảng cạnh) và `proteins.sequence` lên, chạy `predict()` bằng Python, không cần Spark.
-- Kích thước cần đưa lên cho 2.000–3.000 protein: contact map `.npy` khoảng 0,3 MB/protein, tổng dưới 1 GB. Bảng cạnh nhỏ hơn nhiều.
+- Kích thước cần đưa lên cho 100 protein demo: contact map `.npy` khoảng 0,3 MB/protein, tổng khoảng 30 MB. Bảng cạnh nhỏ hơn nhiều.
 - Không đưa `raw/*.cif` lên Colab.
 - Chưa đo throughput trên Colab. Đo ở Step 5 và ghi lại.
 

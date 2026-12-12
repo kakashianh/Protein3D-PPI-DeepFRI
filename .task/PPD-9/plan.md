@@ -15,7 +15,7 @@ Chia dữ liệu thành train/val/test theo cụm có identity >= 30% (MMseqs2).
 - Gán cụm vào split theo tỉ lệ mục tiêu (ví dụ 80/10/10) và theo tầng nhãn GO.
 - Lưu Parquet trong `splits/` và bảng `splits` trong PostgreSQL.
 - Ghi lại seed, phiên bản dữ liệu, phiên bản MMseqs2.
-- Kích thước tập MVP: 2.000–3.000 protein. Tăng lên 5.000–10.000 khi metric còn tăng (quy mô crawl ở [PPD-5](../PPD-5/plan.md) mục 4.4).
+- Kích thước tập demo: 100 protein (quy mô crawl ở [PPD-5](../PPD-5/plan.md) mục 4.4). Dùng để chạy thử pipeline, không dùng để kết luận khoa học.
 
 ### Ngoài phạm vi
 - Chuẩn hóa và lọc nhãn GO chi tiết → đặt trong ticket này nhưng chỉ ở mức lọc evidence code.
@@ -63,7 +63,7 @@ Chia dữ liệu thành train/val/test theo cụm có identity >= 30% (MMseqs2).
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị dữ liệu đầu vào
-- [ ] Lấy tập protein MVP (2.000–3.000 protein) có cấu trúc, sequence và ít nhất một nhãn GO.
+- [ ] Lấy tập protein demo (100 protein) có cấu trúc, sequence và ít nhất một nhãn GO.
 - [ ] Xuất FASTA từ bảng `proteins`.
 - [ ] Kiểm tra không có sequence rỗng hoặc trùng `uniprot_id`.
 
