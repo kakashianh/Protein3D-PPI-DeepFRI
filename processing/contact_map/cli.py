@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -13,7 +12,6 @@ from .job import JobSettings, read_error_reports, run
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_ROOT = REPO_ROOT / "ingestion" / "data"
-DEFAULT_DATABASE_URL = "postgresql://crawler:crawler@localhost:5434/proteins"
 
 
 def build_parser() -> argparse.ArgumentParser:

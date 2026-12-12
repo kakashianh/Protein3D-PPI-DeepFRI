@@ -81,7 +81,7 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 - [ ] Đối chiếu với thống kê contact map của DeepFRI trên cùng protein mẫu.
 
 ### Step 5 — Bàn giao
-- [ ] Viết README mô tả định dạng cạnh và ma trận.
+- [x] Viết README mô tả định dạng cạnh và ma trận (`processing/contact_map/README.md`).
 - [ ] Cung cấp 3 contact map mẫu cho [PPD-10](../PPD-10/plan.md).
 - [ ] Xác nhận danh sách protein có contact map hợp lệ cho [PPD-9](../PPD-9/plan.md).
 

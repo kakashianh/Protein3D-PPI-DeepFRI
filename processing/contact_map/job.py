@@ -247,11 +247,10 @@ def _contact_partition(
         combined = pd.concat(frames, ignore_index=True)
         target = Path(output) / f"uniprot_id_prefix={prefix}"
         target.mkdir(parents=True, exist_ok=True)
-        writer = pq.write_table(
+        pq.write_table(
             pa.Table.from_pandas(combined, preserve_index=False),
             target / f"part-{uuid.uuid4().hex}.parquet",
         )
-        del writer
 
 
 def read_error_reports(errors_dir: Path) -> list[dict]:
