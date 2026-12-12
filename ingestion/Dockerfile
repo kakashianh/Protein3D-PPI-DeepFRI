@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY config.yaml ./
 COPY migrations ./migrations
 COPY structure_crawler ./structure_crawler
+COPY annotation_crawler ./annotation_crawler
 
 RUN useradd --create-home --uid 10001 crawler \
     && mkdir -p /data \

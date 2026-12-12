@@ -95,3 +95,45 @@ For each downloaded protein, `protein_records` has `uniprot_id`, `source`
 
 `source_version` is the PDB release date or the AlphaFold model version. It is
 never changed automatically, so a re-run stays reproducible.
+
+## Annotation crawler (PPD-6)
+
+Builds three Parquet tables from UniProt, GOA and STRING.
+
+```bash
+# all three sources
+python -m annotation_crawler --source all
+
+# one source
+python -m annotation_crawler --source uniprot --limit 50
+python -m annotation_crawler --source goa
+python -m annotation_crawler --source string
+
+# download source files again
+python -m annotation_crawler --source all --refresh
+```
+
+Output under `data/interim/`:
+
+```
+proteins/part-*.parquet        uniprot_id, entry_name, gene_name, sequence, length
+go_annotations/part-*.parquet  uniprot_id, go_id, go_name, namespace, evidence_code,
+                               qualifier, is_negative, source, source_version, download_date
+ppi_edges/part-*.parquet       protein_a, protein_b, combined_score, source,
+                               source_version, download_date
+data_stats.json                row counts, GO namespace and evidence ratios, edge coverage
+sources.json                   source URL, version and download date
+```
+
+Rules:
+
+- GOA rows keep only proteins present in the proteins table.
+- STRING edges keep `combined_score >= 700` (configurable), are normalised so
+  `protein_a < protein_b`, and have no self-loops.
+- Source files are reused on the next run. Use `--refresh` to download again.
+
+Tests:
+
+```bash
+python -m pytest -q
+```

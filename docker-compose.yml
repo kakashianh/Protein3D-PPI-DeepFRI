@@ -28,6 +28,16 @@ services:
       - data_volume:/data
     command: ["--init-db"]
 
+  annotation-crawler:
+    build: ./ingestion
+    profiles: ["tools"]
+    environment:
+      ANNOTATION_DATA_ROOT: /data
+    volumes:
+      - data_volume:/data
+    entrypoint: ["python", "-m", "annotation_crawler"]
+    command: ["--source", "all"]
+
 volumes:
   pgdata:
   data_volume:
