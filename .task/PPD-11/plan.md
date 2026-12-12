@@ -68,6 +68,14 @@ contacts             ─┘                                      └────
 - Chỉ chạy lại protein chưa có `inference_version` hiện tại.
 - Ghi bảng `inference_errors` (uniprot_id, error_type, message, timestamp).
 
+### 4.5 Chạy trên Colab free (tùy chọn)
+
+- Colab free: GPU T4 16 GB, phiên khoảng 12 giờ, RAM khoảng 12 GB, disk bị xoá sau phiên.
+- Cách gọn nhất: copy `processed/contact_maps/` (hoặc bảng cạnh) và `proteins.sequence` lên, chạy `predict()` bằng Python, không cần Spark.
+- Kích thước cần đưa lên cho 100 protein demo: contact map `.npy` khoảng 0,3 MB/protein, tổng khoảng 30 MB. Bảng cạnh nhỏ hơn nhiều.
+- Không đưa `raw/*.cif` lên Colab.
+- Chưa đo throughput trên Colab. Đo ở Step 5 và ghi lại.
+
 ## 5. Các bước triển khai
 
 ### Step 1 — Khung job

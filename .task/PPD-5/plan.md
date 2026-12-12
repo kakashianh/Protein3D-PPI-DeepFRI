@@ -65,6 +65,21 @@ raw/{uniprot_id}/manifest.json
 
 Index: `(status)`, `(source)`.
 
+### 4.4 Quy mô crawl cho demo
+
+Dự án chỉ để demo, nên chỉ crawl **100 protein**. Không crawl toàn bộ 20.429 protein human reviewed.
+
+| Mức | Số protein | Raw ước lượng | Ghi chú |
+| --- | --- | --- | --- |
+| Demo (chốt) | 100 | khoảng 40 MB | Dùng cho [PPD-9](../PPD-9/plan.md), [PPD-13](../PPD-13/plan.md) |
+| Mở rộng | 2.000–3.000 | 1–6 GB | Chỉ khi cần so sánh định lượng |
+| Toàn bộ | 20.429 | 10–60 GB | Không làm trong demo |
+
+- Dung lượng suy từ data hiện có: 2 file mmCIF, trung bình 0,4 MB/file. AlphaFold thường 1–3 MB/file.
+- Chọn 100 protein đã có cấu trúc và ít nhất một nhãn GO, trải đều vài họ protein để demo có ý nghĩa.
+- 100 protein là mức tối thiểu để chạy hết pipeline. Không dùng để kết luận về chất lượng model.
+- Không crawl trên Colab. Crawl ở local, chỉ đưa file đã xử lý lên Colab.
+
 ## 5. Các bước triển khai
 
 ### Step 1 — Khung project và cấu hình
@@ -105,6 +120,7 @@ Index: `(status)`, `(source)`.
 - [x] Unit test với HTTP mock cho 3 tình huống: có PDB, không có PDB, API lỗi.
 - [x] Test idempotent: chạy 2 lần, số bản ghi và số file không tăng.
 - [ ] Chạy thật trên 20 UniProt ID mẫu, ghi lại thời gian và tỉ lệ thành công.
+- [ ] Chạy đủ 100 protein của tập demo (mục 4.4), ghi thời gian và tỉ lệ thành công.
   - Ghi chú: mới chạy thật 2 ID (P00533, P04637), tải đủ 2/2. Chờ danh sách ID từ [PPD-6](../PPD-6/plan.md).
 
 ## 6. Kiểm thử và kiểm chứng
@@ -140,4 +156,4 @@ Index: `(status)`, `(source)`.
 ## 9. Câu hỏi mở
 
 - Có cần tải cả phức hợp (multi-chain) hay chỉ single chain?
-- Có giới hạn dung lượng volume cho MVP không?
+- Volume khoảng 1 GB là đủ cho 100 protein demo (mục 4.4).

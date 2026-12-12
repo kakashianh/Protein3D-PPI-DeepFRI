@@ -55,6 +55,14 @@ models/gnn/{model}/{namespace}/metrics.json
 processed/gnn_predictions/{model}/{namespace}.parquet
 ```
 
+### 4.4 Môi trường train và kích thước
+
+- Colab free: GPU T4 16 GB, RAM khoảng 12 GB, phiên khoảng 12 giờ.
+- Tập demo 100 protein. Đồ thị con lấy từ mạng PPI 228.949 cạnh, nên rất nhỏ và vừa RAM Colab free.
+- Chỉ cần đưa lên: `embeddings` (khoảng 0,4 MB cho 100 protein), `edge_index`, nhãn GO và mask của `splits`. Không cần raw mmCIF hay `.npy`.
+- Với 100 protein, train 3 seed xong trong vài phút. Ghi lại thời gian mỗi seed.
+- Kết quả GNN với 100 protein chỉ là minh hoạ pipeline, không dùng để kết luận PPI có giúp hay không.
+
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị môi trường
@@ -95,14 +103,14 @@ processed/gnn_predictions/{model}/{namespace}.parquet
 ## 6. Kiểm thử và kiểm chứng
 
 - Fmax trên test ổn định qua 3 seed.
-- GNN tốt hơn baseline không dùng graph (theo tiêu chí trong ticket epic).
+- GNN tốt hơn baseline không dùng graph (với 100 protein chỉ là minh hoạ, chưa đủ để kết luận).
 - Không rò rỉ: model không thấy nhãn hoặc đặc trưng của test.
 - Kết quả lưu đủ để [PPD-19](../PPD-19/plan.md) dựng bảng ablation.
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
 - [ ] Có checkpoint cho GraphSAGE và/hoặc GAT ở cả ba namespace.
-- [ ] Báo cáo Fmax và AUPR trên test.
+- [ ] Báo cáo Fmax và AUPR trên test, ghi rõ đây là demo 100 protein.
 - [ ] Có kết quả đa seed và độ lệch chuẩn.
 - [ ] Có bảng so sánh với baseline [PPD-13](../PPD-13/plan.md).
 - [ ] Bàn giao số liệu cho [PPD-19](../PPD-19/plan.md).
