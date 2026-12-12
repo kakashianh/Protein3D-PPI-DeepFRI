@@ -130,7 +130,7 @@ class StructureCrawler:
                 source_id=source.source_id,
                 file_path=relative_path,
             )
-        except (httpx.HTTPError, RuntimeError, OSError) as exc:
+        except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:
             message = f"{type(exc).__name__}: {exc}"
             logger.error("%s: failed — %s", uniprot_id, message)
             self._repo.mark_failed(uniprot_id, message)

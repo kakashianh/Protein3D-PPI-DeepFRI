@@ -160,6 +160,11 @@ class RCSBClient:
                 return None
             raise
 
+        # RCSB answers 204 with an empty body when an accession has no match.
+        if response.status_code == 204 or not response.content:
+            logger.info("%s: no PDB entry found", uniprot_id)
+            return None
+
         identifiers = [item["identifier"] for item in response.json().get("result_set", [])]
         if not identifiers:
             return None
@@ -244,5 +249,6 @@ class AlphaFoldClient:
 
 def looks_like_mmcif(data: bytes) -> bool:
     """Cheap sanity check before keeping a downloaded file."""
-    head = data[:1_000_000].decode("utf-8", errors="replace").lstrip()
-    return head.startswith("data_") and "_atom_site." in head
+    head = data[:4_096].decode("utf-8", errors="replace").lstrip()
+    # Large entries put _atom_site far past the header, so search the whole file.
+    return head.startswith("data_") and b"_atom_site." in data
