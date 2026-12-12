@@ -108,7 +108,7 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 | Khác quy ước với DeepFRI | Sai kết quả | Đối chiếu trên protein mẫu trước khi chạy batch |
 | Nhiều file `.npy` | Chậm I/O | Chỉ lưu `.npy` cho protein cần, còn lại dùng bảng cạnh |
 
-## 9. Câu hỏi mở
+## 9. Quyết định cho câu hỏi mở
 
-- Có cần lưu cả khoảng cách để dùng làm trọng số cạnh không?
-- Có xử lý phức hợp nhiều chain trong contact map không?
+- **Có lưu `distance` làm trọng số cạnh không?** Có. Bảng cạnh `contacts` giữ cột `distance` (Å) cho mọi cạnh, nên không phải tính lại khi cần trọng số. Ma trận đầy đủ `.npy` vẫn nhị phân (0/1) để khớp định dạng DeepFRI; ai cần trọng số thì đọc `distance` từ bảng cạnh.
+- **Có xử lý phức hợp nhiều chain không?** Không. Chỉ dùng chain dài nhất (chain có nhiều residue amino acid nhất), giống quy tắc chọn chain của PPD-7. Như vậy `residue_index` trong contact map khớp đúng bảng `residues`. Phức hợp nhiều chain để task sau.
