@@ -3,6 +3,7 @@
 **Epic:** PPD-1 (Data Ingestion) · **Nhãn:** `data`, `spark` · **Trạng thái:** To Do
 **Phụ thuộc:** [PPD-5](../PPD-5/plan.md), [PPD-6](../PPD-6/plan.md)
 **Bàn giao cho:** [PPD-8](../PPD-8/plan.md), [PPD-11](../PPD-11/plan.md)
+**Triển khai:** nhánh `feat/PPD-7-parse-cif`, package `processing/parse_cif/`
 
 ## 1. Mục tiêu
 
@@ -61,47 +62,57 @@ Partition: `source=.../uniprot_id_prefix=...` để tránh quá nhiều file nh�
 ## 5. Các bước triển khai
 
 ### Step 1 — Khung Spark job
-- [ ] Tạo `processing/parse_cif/` với `parser.py`, `job.py`, `schema.py`.
-- [ ] Định nghĩa `StructType` cố định trong `schema.py`, không dùng infer schema.
-- [ ] Đọc danh sách file từ `protein_records` (PostgreSQL) thay vì quét ổ đĩa.
-- [ ] Tham số hóa: đường dẫn input, output, số partition, giới hạn file.
+- [x] Tạo `processing/parse_cif/` với `parser.py`, `job.py`, `schema.py`.
+- [x] Định nghĩa `StructType` cố định trong `schema.py`, không dùng infer schema.
+- [x] Đọc danh sách file từ `protein_records` (PostgreSQL) thay vì quét ổ đĩa.
+- [x] Tham số hóa: đường dẫn input, output, số partition, giới hạn file.
 
 ### Step 2 — Hàm parse một file
-- [ ] Viết `parse_cif(path) -> pandas.DataFrame` bằng Biotite, fallback Biopython khi lỗi.
-- [ ] Trích chain, residue, tọa độ Cα, B-factor, pLDDT từ `_atom_site` và `_bfactor`.
-- [ ] Chuẩn hóa ký tự lạ và residue modification về ký tự 1-letter chuẩn.
-- [ ] Trả về DataFrame rỗng nếu không có Cα, kèm lý do lỗi.
+- [x] Viết `parse_cif(path) -> pandas.DataFrame` bằng Biotite, fallback Biopython khi lỗi.
+- [x] Trích chain, residue, tọa độ Cα, B-factor, pLDDT từ `_atom_site` và `_bfactor`.
+- [x] Chuẩn hóa ký tự lạ và residue modification về ký tự 1-letter chuẩn.
+  - Ghi chú: MSE, SEP, TPO, PTR, KCX… có bảng riêng; còn lại dùng `biotite.one_letter_code`.
+- [x] Trả về DataFrame rỗng nếu không có Cα, kèm lý do lỗi.
 
 ### Step 3 — Chạy song song bằng pandas UDF
 - [ ] Dùng `mapInPandas` với batch size hợp lý (ví dụ 16–64 file).
-- [ ] Bọc mỗi file trong `try/except`, chỉ log lỗi, không raise.
-- [ ] Ghi file lỗi vào `processed/residues/_errors/` kèm traceback ngắn.
-- [ ] Cấu hình `spark.sql.shuffle.partitions` và bộ nhớ executor theo dữ liệu MVP.
+  - Ghi chú: dùng `foreachPartition` để tự ghi Parquet bằng pyarrow. Spark local writer trên Windows cần `winutils.exe`; driver có thể không có. Cách này chạy được cả Windows và Linux.
+- [x] Bọc mỗi file trong `try/except`, chỉ log lỗi, không raise.
+- [x] Ghi file lỗi vào `processed/residues/_errors/` kèm traceback ngắn.
+- [x] Cấu hình `spark.sql.shuffle.partitions` và bộ nhớ executor theo dữ liệu MVP.
 
 ### Step 4 — Join và kiểm tra với bảng `proteins`
-- [ ] Join theo `uniprot_id` để kiểm tra độ dài chuỗi khớp với `proteins.length`.
-- [ ] Báo cáo số protein lệch độ dài (do missing residue hoặc chain khác).
-- [ ] Đánh dấu cờ `sequence_mismatch` để [PPD-8](../PPD-8/plan.md) bỏ qua khi cần.
+- [x] Join theo `uniprot_id` để kiểm tra độ dài chuỗi khớp với `proteins.length`.
+- [x] Báo cáo số protein lệch độ dài (do missing residue hoặc chain khác).
+  - Ghi chú: ghi `proteins_with_mismatch` trong `_summary.json`.
+- [x] Đánh dấu cờ `sequence_mismatch` để [PPD-8](../PPD-8/plan.md) bỏ qua khi cần.
 
 ### Step 5 — Kiểm thử
-- [ ] Unit test parser trên 3 file mẫu: PDB 1 chain, PDB nhiều chain, AlphaFold có pLDDT.
-- [ ] Test file lỗi (file rỗng, mmCIF thiếu `_atom_site`) trả về lỗi ghi log.
-- [ ] Kiểm tra schema output khớp `schema.py`.
+- [x] Unit test parser trên 3 file mẫu: PDB 1 chain, PDB nhiều chain, AlphaFold có pLDDT.
+- [x] Test file lỗi (file rỗng, mmCIF thiếu `_atom_site`) trả về lỗi ghi log.
+- [x] Kiểm tra schema output khớp `schema.py`.
 - [ ] Chạy thật trên toàn bộ MVP, ghi thời gian và số file lỗi.
+  - Ghi chú: mới chạy 2 protein đã tải (P00533, P04637), 283 residue, 0 file lỗi, ~18 giây. Chưa có đủ dữ liệu MVP.
 
 ## 6. Kiểm thử và kiểm chứng
 
-- Với 1 protein, so sánh số residue và tọa độ Cα với kết quả đọc trực tiếp bằng PyMOL.
-- Kiểm tra `residue_index` liên tục và `sequence` dựng lại khớp UniProt.
-- Kiểm tra pLDDT chỉ có giá trị với `source='alphafold'`.
+- [x] Với 1 protein, so sánh số residue và tọa độ Cα với kết quả đọc trực tiếp bằng PyMOL.
+  - Ghi chú: chưa có PyMOL; so với Biopython đọc trực tiếp. P00533: 269 residue, chain A, tọa độ Cα đầu khớp.
+- [x] Kiểm tra `residue_index` liên tục và `sequence` dựng lại khớp UniProt.
+  - Ghi chú: `residue_index` chạy 1..N. Cả 2 file là đoạn cắt của protein nên cờ `sequence_mismatch` = true, đúng như thiết kế.
+- [x] Kiểm tra pLDDT chỉ có giá trị với `source='alphafold'`.
+  - Ghi chú: có unit test. Chưa có file AlphaFold thật để so sánh.
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
 - [ ] Bảng `residues` phủ toàn bộ protein MVP parse được.
-- [ ] Có log file lỗi kèm lý do.
-- [ ] Schema rõ ràng, có unit test trên file mẫu.
-- [ ] Chạy lại được bằng một lệnh, không phụ thuộc thứ tự file.
+  - Ghi chú: chỉ có 2 protein tải về. Cần chạy PPD-5 trên toàn bộ MVP trước.
+- [x] Có log file lỗi kèm lý do.
+- [x] Schema rõ ràng, có unit test trên file mẫu.
+- [x] Chạy lại được bằng một lệnh, không phụ thuộc thứ tự file.
+  - Ghi chú: chạy 2 lần ra cùng 283 residue.
 - [ ] Bàn giao schema và ý nghĩa cột cho [PPD-8](../PPD-8/plan.md) và [PPD-11](../PPD-11/plan.md).
+  - Ghi chú: schema và ý nghĩa cột đã ghi trong `ingestion/README.md`; PPD-8 và PPD-11 chưa bắt đầu.
 
 ## 8. Rủi ro và cách giảm thiểu
 
