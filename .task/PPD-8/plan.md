@@ -64,10 +64,10 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 - [x] Đảm bảo hàm thuần (pure), không đọc file, để dễ test.
 
 ### Step 2 — Chạy song song trên PySpark
-- [ ] Group bảng `residues` theo `uniprot_id`, sắp xếp theo `residue_index`.
-- [ ] Dùng `applyInPandas` trả về bảng cạnh; ghi Parquet partition theo prefix ID.
-- [ ] Ghi ma trận `.npy` cho protein cần DeepFRI, có kiểm tra `L` khớp số residue.
-- [ ] Bọc lỗi từng protein, log vào `processed/contacts/_errors/`.
+- [x] Group bảng `residues` theo `uniprot_id`, sắp xếp theo `residue_index`.
+- [x] Dùng `foreachPartition` (thay `applyInPandas`) trả về bảng cạnh; ghi Parquet partition theo prefix ID 2 ký tự.
+- [x] Ghi ma trận `.npy` (float32, đường chéo 1) cho protein cần DeepFRI, có kiểm tra `L` khớp số residue.
+- [x] Bọc lỗi từng protein, log vào `processed/contacts/_errors/`.
 
 ### Step 3 — Kiểm tra tính đúng
 - [x] Test đối xứng: `M[i][j] == M[j][i]`.
@@ -81,7 +81,7 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 - [ ] Đối chiếu với thống kê contact map của DeepFRI trên cùng protein mẫu.
 
 ### Step 5 — Bàn giao
-- [ ] Viết README mô tả định dạng cạnh và ma trận.
+- [x] Viết README mô tả định dạng cạnh và ma trận (`processing/contact_map/README.md`).
 - [ ] Cung cấp 3 contact map mẫu cho [PPD-10](../PPD-10/plan.md).
 - [ ] Xác nhận danh sách protein có contact map hợp lệ cho [PPD-9](../PPD-9/plan.md).
 
@@ -119,4 +119,9 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 - Test: `processing/tests/test_contact_map.py` — 17 test, chạy `cd processing && pytest -q` → 34 passed.
 - Khoảng cách tính theo block (`block_size` mặc định 1024) bằng hằng đẳng thức `|a-b|^2 = |a|^2 + |b|^2 - 2ab`, nên không cần tạo mảng `(L, L, 3)` và không cần thêm scipy/KDTree. RAM tạm giữ ở mức `block_size x L`.
 - `contact_map` nhận cặp cách đúng 10.0 Å (dùng `<=`), đường chéo luôn True.
-- Chưa làm `job.py` (đọc bảng `residues`, chạy Spark, ghi `processed/contacts/`) và README: làm ở bước sau.
+- `job.py`: `JobSettings`, `read_residue_ids`, `run`. Spark chỉ nhận danh sách `uniprot_id`, mỗi partition đọc phần residue của mình bằng pyarrow filter rồi ghi Parquet (writer thuần Python vì Windows thiếu `winutils.exe`).
+- Đầu ra: `processed/contacts/uniprot_id_prefix=<2 ký tự>/part-<uuid>.parquet` cột `uniprot_id, i, j, distance`; log lỗi `processed/contacts/_errors/part-*.jsonl`; thống kê mỗi protein `processed/contacts/_stats/part-*.jsonl`; tổng hợp `processed/contacts/_summary.json`; ma trận `processed/contact_maps/<uniprot_id>.npy`.
+- **Quyết định:** `i`, `j` và ma trận `.npy` dùng chỉ số 0-based liên tục sau khi bỏ residue `is_missing_ca`, khớp nhau và khớp thứ tự node DeepFRI. Đánh số gốc vẫn còn trong bảng `residues` nếu cần đối chiếu.
+- Mật độ bất thường: `mean_degree < min_degree` (mặc định 1.0) hoặc `> max_degree` (mặc định 50.0) thì protein vào `flagged_proteins` của `_summary.json`.
+- Test job: `processing/tests/test_contact_map_job.py` — 6 test (ghi bảng cạnh, log lỗi, bỏ residue thiếu Cα, matrix `.npy`, cờ mật độ, danh sách ID). Toàn bộ `processing`: 40 passed.
+- Chạy: `cd processing && python -m contact_map [--save-all-matrices] [--json]`. Cờ: `--residues`, `--output`, `--errors-dir`, `--matrices-dir`, `--matrix-ids-file`, `--save-all-matrices`, `--ids-file`, `--limit`, `--threshold`, `--min-degree`, `--max-degree`, `--partitions`, `--master`, `--driver-memory`, `--json`.
