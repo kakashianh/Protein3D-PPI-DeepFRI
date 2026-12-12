@@ -58,10 +58,10 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 ## 5. Các bước triển khai
 
 ### Step 1 — Hàm tính contact map
-- [ ] Tạo `processing/contact_map/` với `core.py`, `job.py`.
-- [ ] Viết `contact_map(coords, threshold) -> np.ndarray` bằng NumPy, có kiểm tra đầu vào.
-- [ ] Viết `edges_from_matrix(matrix) -> DataFrame` trả về cặp `i < j`.
-- [ ] Đảm bảo hàm thuần (pure), không đọc file, để dễ test.
+- [x] Tạo `processing/contact_map/` với `core.py`, `__init__.py` (`job.py`: xem ghi chú ở mục 10).
+- [x] Viết `contact_map(coords, threshold) -> np.ndarray` bằng NumPy, có kiểm tra đầu vào.
+- [x] Viết `edges_from_matrix(matrix) -> DataFrame` trả về cặp `i < j` (có thêm cột `distance` khi truyền ma trận khoảng cách).
+- [x] Đảm bảo hàm thuần (pure), không đọc file, để dễ test.
 
 ### Step 2 — Chạy song song trên PySpark
 - [ ] Group bảng `residues` theo `uniprot_id`, sắp xếp theo `residue_index`.
@@ -70,10 +70,10 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 - [ ] Bọc lỗi từng protein, log vào `processed/contacts/_errors/`.
 
 ### Step 3 — Kiểm tra tính đúng
-- [ ] Test đối xứng: `M[i][j] == M[j][i]`.
-- [ ] Test đường chéo: `M[i][i] == 1` với ma trận đầy đủ.
-- [ ] Test ngưỡng: hai residue cách 9.9 Å có cạnh, 10.1 Å không có cạnh.
-- [ ] Test với protein nhỏ đã biết để so sánh số cạnh.
+- [x] Test đối xứng: `M[i][j] == M[j][i]`.
+- [x] Test đường chéo: `M[i][i] == 1` với ma trận đầy đủ.
+- [x] Test ngưỡng: hai residue cách 9.9 Å có cạnh, 10.1 Å không có cạnh (đúng 10.0 Å vẫn có cạnh).
+- [x] Test với protein nhỏ đã biết để so sánh số cạnh (chuỗi 10 residue, cách 3.8 Å → 17 cạnh; thêm test trên bảng `residues` thật nếu có).
 
 ### Step 4 — Thống kê và kiểm tra chất lượng
 - [ ] Báo cáo phân bố số cạnh/residue và bậc trung bình của đồ thị.
@@ -112,3 +112,11 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 
 - **Có lưu `distance` làm trọng số cạnh không?** Có. Bảng cạnh `contacts` giữ cột `distance` (Å) cho mọi cạnh, nên không phải tính lại khi cần trọng số. Ma trận đầy đủ `.npy` vẫn nhị phân (0/1) để khớp định dạng DeepFRI; ai cần trọng số thì đọc `distance` từ bảng cạnh.
 - **Có xử lý phức hợp nhiều chain không?** Không. Chỉ dùng chain dài nhất (chain có nhiều residue amino acid nhất), giống quy tắc chọn chain của PPD-7. Như vậy `residue_index` trong contact map khớp đúng bảng `residues`. Phức hợp nhiều chain để task sau.
+
+## 10. Ghi chú triển khai
+
+- Code: `processing/contact_map/core.py` (`contact_map`, `edges_from_matrix`, `distance_matrix`) và `processing/contact_map/__init__.py`.
+- Test: `processing/tests/test_contact_map.py` — 17 test, chạy `cd processing && pytest -q` → 34 passed.
+- Khoảng cách tính theo block (`block_size` mặc định 1024) bằng hằng đẳng thức `|a-b|^2 = |a|^2 + |b|^2 - 2ab`, nên không cần tạo mảng `(L, L, 3)` và không cần thêm scipy/KDTree. RAM tạm giữ ở mức `block_size x L`.
+- `contact_map` nhận cặp cách đúng 10.0 Å (dùng `<=`), đường chéo luôn True.
+- Chưa làm `job.py` (đọc bảng `residues`, chạy Spark, ghi `processed/contacts/`) và README: làm ở bước sau.
