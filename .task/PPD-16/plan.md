@@ -55,6 +55,13 @@ models/gnn/{model}/{namespace}/metrics.json
 processed/gnn_predictions/{model}/{namespace}.parquet
 ```
 
+### 4.4 Môi trường train và kích thước
+
+- Colab free: GPU T4 16 GB, RAM khoảng 12 GB, phiên khoảng 12 giờ.
+- Đồ thị PPI hiện có 228.949 cạnh và 20.429 protein, nên vừa RAM của Colab free.
+- Chỉ cần đưa lên: `embeddings` (khoảng 80 MB cho 20.000 protein), `edge_index`, nhãn GO và mask của `splits`. Không cần raw mmCIF hay `.npy`.
+- Với 2.000–3.000 protein, train 3 seed vẫn vừa một phiên. Ghi lại thời gian mỗi seed.
+
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị môi trường

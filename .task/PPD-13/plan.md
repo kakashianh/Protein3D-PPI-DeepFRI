@@ -55,10 +55,32 @@ processed/go_head_predictions/{namespace}/*.parquet
 ```
 Bảng `go_head_predictions`: `uniprot_id`, `go_id`, `score`, `namespace`, `split`, `model_version`.
 
+### 4.4 Môi trường train: Colab free
+
+| Giới hạn của Colab free | Giá trị |
+| --- | --- |
+| GPU | T4, 16 GB |
+| Thời gian một phiên | khoảng 12 giờ |
+| RAM | khoảng 12 GB |
+| Disk | khoảng 80–100 GB, xoá sau khi ngắt phiên |
+
+Kích thước dữ liệu cần đưa lên:
+
+| Dữ liệu | 2.000–3.000 protein | 20.000 protein |
+| --- | --- | --- |
+| `embeddings` (1024 float32) | 8–12 MB | khoảng 80 MB |
+| `splits` + nhãn GO đã lọc | vài MB | vài chục MB |
+
+- Chỉ đưa lên Colab ba file: `splits`, `embeddings`, nhãn GO đã lọc.
+- Không đưa `raw/*.cif` và `contact_maps/*.npy` lên Colab. 20.000 ma trận 269×269 float32 khoảng 5–6 GB, và Colab xoá disk sau phiên.
+- Không crawl data trên Colab. Crawl ở local, xem [PPD-5](../PPD-5/plan.md) mục 4.4.
+- Train GO head trên T4 chỉ mất vài phút đến vài chục phút với data cỡ này, nên Colab free là đủ.
+- Chỉ tăng lên 5.000–10.000 protein khi Fmax trên val còn tăng sau khi tăng data.
+
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị dữ liệu
-- [ ] Nạp `embeddings` và join với `splits` theo `uniprot_id`.
+- [ ] Nạp `embeddings` và join với `splits` theo `uniprot_id` (ba file nhỏ ở mục 4.4, không cần raw).
 - [ ] Tạo ma trận nhãn `Y` (protein × GO term) cho từng namespace.
 - [ ] Kiểm tra không có protein test trong train; dừng nếu có.
 - [ ] Lưu `label_encoder.json` map GO ID sang cột.
