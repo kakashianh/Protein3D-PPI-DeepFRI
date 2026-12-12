@@ -124,4 +124,4 @@ Với mỗi protein, tính contact map: hai residue được nối nếu khoản
 - **Quyết định:** `i`, `j` và ma trận `.npy` dùng chỉ số 0-based liên tục sau khi bỏ residue `is_missing_ca`, khớp nhau và khớp thứ tự node DeepFRI. Đánh số gốc vẫn còn trong bảng `residues` nếu cần đối chiếu.
 - Mật độ bất thường: `mean_degree < min_degree` (mặc định 1.0) hoặc `> max_degree` (mặc định 50.0) thì protein vào `flagged_proteins` của `_summary.json`.
 - Test job: `processing/tests/test_contact_map_job.py` — 6 test (ghi bảng cạnh, log lỗi, bỏ residue thiếu Cα, matrix `.npy`, cờ mật độ, danh sách ID). Toàn bộ `processing`: 40 passed.
-- Chạy thật: `cd processing && python -c "..."` với `JobSettings(residues_path=..., output=..., matrices_dir=...)`; chưa có `cli.py`.
+- Chạy: `cd processing && python -m contact_map [--save-all-matrices] [--json]`. Cờ: `--residues`, `--output`, `--errors-dir`, `--matrices-dir`, `--matrix-ids-file`, `--save-all-matrices`, `--ids-file`, `--limit`, `--threshold`, `--min-degree`, `--max-degree`, `--partitions`, `--master`, `--driver-memory`, `--json`.
