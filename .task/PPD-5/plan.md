@@ -119,30 +119,34 @@ Dự án chỉ để demo, nên chỉ crawl **100 protein**. Không crawl toàn 
 ### Step 6 — Kiểm thử
 - [x] Unit test với HTTP mock cho 3 tình huống: có PDB, không có PDB, API lỗi.
 - [x] Test idempotent: chạy 2 lần, số bản ghi và số file không tăng.
-- [ ] Chạy thật trên 20 UniProt ID mẫu, ghi lại thời gian và tỉ lệ thành công.
-- [ ] Chạy đủ 100 protein của tập demo (mục 4.4), ghi thời gian và tỉ lệ thành công.
-  - Ghi chú: mới chạy thật 2 ID (P00533, P04637), tải đủ 2/2. Chờ danh sách ID từ [PPD-6](../PPD-6/plan.md).
+- [x] Chạy thật trên 20 UniProt ID mẫu, ghi lại thời gian và tỉ lệ thành công.
+  - Ghi chú: gộp vào lần chạy 100 protein bên dưới.
+- [x] Chạy đủ 100 protein của tập demo (mục 4.4), ghi thời gian và tỉ lệ thành công.
+  - Danh sách ID: `.task/PPD-5/demo_ids_100.csv`. Cách chọn: join `interim/proteins` với `go_annotations`, chỉ lấy protein có ≥ 10 nhãn GO dương, độ dài 87–859, rồi lấy đều trên danh sách đã sắp xếp theo `uniprot_id`.
+  - **Kết quả: 100/100 protein tải được, 0 lỗi.** Nguồn: 58 PDB, 42 AlphaFold. `protein_records` có 101 bản ghi `downloaded` vì còn P00533 của lần chạy trước. Raw: 138 MB file mmCIF.
+  - Thời gian: lần 1 là 92 giây cho 100 protein (93 tải, 2 bỏ qua, 5 lỗi). Sửa 2 bug rồi chạy lại 92 giây, đủ 100/100. Lần 3: 0 tải, 100 bỏ qua, 3 giây (idempotent).
+  - Bug đã sửa: (1) RCSB trả `204 No Content` khi không có PDB entry làm crawler crash vì `JSONDecodeError`; (2) kiểm tra mmCIF chỉ đọc 1 MB đầu nên từ chối file lớn 9–40 MB. Sửa trong `client.py`, thêm test cho 204 và test header dài. `pipeline.py` bắt thêm `ValueError` nên một protein lỗi chỉ ghi `status='failed'`, không làm hỏng cả batch.
 
 ## 6. Kiểm thử và kiểm chứng
 
-- [ ] Mở 5 file tải về bằng Biotite/PyMOL, kiểm tra không lỗi parse.
-  - Ghi chú: chưa làm. Mới kiểm tra header `data_` và `_atom_site`.
-- [ ] Đối chiếu số file trong `raw/` với số bản ghi `status='downloaded'`.
-  - Ghi chú: chưa chạy với PostgreSQL thật. Test dùng repository giả.
+- [x] Mở 5 file tải về bằng Biotite/PyMOL, kiểm tra không lỗi parse.
+  - Kết quả: không có PyMOL; 100/100 file của tập demo parse được bằng Biotite ở [PPD-7](../PPD-7/plan.md), 0 file lỗi.
+- [x] Đối chiếu số file trong `raw/` với số bản ghi `status='downloaded'`.
+  - Kết quả: `raw/` có 101 file `.cif`, PostgreSQL có 101 bản ghi `downloaded`. Khớp.
 - [ ] Kiểm tra log có ghi nguồn, ngày tải, phiên bản cho từng protein.
   - Ghi chú: log đã có nguồn và phiên bản; chưa có ngày tải trong dòng log.
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] File gốc và metadata đầy đủ cho toàn bộ danh sách MVP.
-  - Ghi chú: chờ danh sách từ [PPD-6](../PPD-6/plan.md) và PostgreSQL.
+- [x] File gốc và metadata đầy đủ cho toàn bộ danh sách MVP.
+  - Kết quả: 100/100 protein của tập demo có file trong `raw/` và bản ghi trong `protein_records`.
 - [x] Có retry và rate limit theo API của RCSB/AlphaFold.
 - [x] Chạy lại không tải trùng, kiểm tra qua `protein_records`.
   - Ghi chú: đã test bằng repository giả; chưa test với PostgreSQL thật.
 - [x] Có log lỗi cho từng file thất bại.
 - [x] Hướng dẫn chạy trong `README.md` của module.
-- [ ] Bàn giao danh sách `uniprot_id` đã tải cho [PPD-7](../PPD-7/plan.md).
-  - Ghi chú: chờ chạy xong danh sách MVP.
+- [x] Bàn giao danh sách `uniprot_id` đã tải cho [PPD-7](../PPD-7/plan.md).
+  - Kết quả: danh sách ở `.task/PPD-5/demo_ids_100.csv`; [PPD-7](../PPD-7/plan.md) đã chạy trên đúng 100 protein này.
 
 ## 8. Rủi ro và cách giảm thiểu
 

@@ -91,8 +91,9 @@ Partition: `source=.../uniprot_id_prefix=...` để tránh quá nhiều file nh�
 - [x] Unit test parser trên 3 file mẫu: PDB 1 chain, PDB nhiều chain, AlphaFold có pLDDT.
 - [x] Test file lỗi (file rỗng, mmCIF thiếu `_atom_site`) trả về lỗi ghi log.
 - [x] Kiểm tra schema output khớp `schema.py`.
-- [ ] Chạy thật trên toàn bộ MVP, ghi thời gian và số file lỗi.
-  - Ghi chú: mới chạy 2 protein đã tải (P00533, P04637), 283 residue, 0 file lỗi, ~18 giây. Chưa có đủ dữ liệu MVP.
+- [x] Chạy thật trên toàn bộ MVP, ghi thời gian và số file lỗi.
+  - Kết quả (tập demo 100 protein của [PPD-5](../PPD-5/plan.md)): 100 file, 100 ok, 0 lỗi, 32.564 residue, 139,7 giây, 63 protein có cờ `sequence_mismatch` (chain là đoạn cắt của protein).
+  - Bug đã sửa: hàm `is_amino_acid` nhận nhầm chain RNA (mmCIF đặt tên nucleotide bằng 1 ký tự `A/C/G/U`) là amino acid, nên chain chọn có thể là RNA và không có Cα; giờ chỉ nhận tên 3 ký tự. Chọn chain cũng đổi sang ưu tiên chain có Cα. Nhờ vậy residue giảm từ 40.416 xuống 32.564 và 6 protein từng lỗi "0 residue(s) with a Cα atom" đã có contact map.
 
 ## 6. Kiểm thử và kiểm chứng
 

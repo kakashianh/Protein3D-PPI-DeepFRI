@@ -119,6 +119,26 @@ def test_picks_chain_with_most_residues(tmp_path: Path) -> None:
     assert result.meta["n_chains"] == 2
 
 
+def test_ignores_nucleotide_chains(tmp_path: Path) -> None:
+    atoms = [atom("R", seq, "C", name="C1'") for seq in range(1, 6)]
+    atoms += [atom("A", 1, "MET"), atom("A", 2, "ALA")]
+    path = write_cif(tmp_path / "pdb_4GHI.cif", atoms)
+    result = parse_cif(path, "P00004", "pdb", "4GHI")
+    assert result.error is None
+    assert result.frame["chain_id"].unique().tolist() == ["A"]
+    assert len(result.frame) == 2
+
+
+def test_prefers_chain_with_ca_atoms(tmp_path: Path) -> None:
+    atoms = [atom("A", 1, "MET"), atom("A", 2, "ALA")]
+    atoms += [atom("B", seq, "GLY", name="CB") for seq in range(1, 6)]
+    path = write_cif(tmp_path / "pdb_5JKL.cif", atoms)
+    result = parse_cif(path, "P00005", "pdb", "5JKL")
+    assert result.error is None
+    assert result.frame["chain_id"].unique().tolist() == ["A"]
+    assert not result.frame["is_missing_ca"].any()
+
+
 def test_alphafold_plddt_comes_from_b_factor(tmp_path: Path) -> None:
     path = write_cif(tmp_path / "AF-P00003.cif", [atom("A", 1, "MSE", b=87.5)])
     result = parse_cif(path, "P00003", "alphafold", "AF-P00003-F1")
