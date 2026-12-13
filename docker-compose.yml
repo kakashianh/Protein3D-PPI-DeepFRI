@@ -28,6 +28,14 @@ services:
       - data_volume:/data
     command: ["--init-db"]
 
+  mmseqs:
+    image: ghcr.io/soedinglab/mmseqs2
+    profiles: ["tools"]
+    volumes:
+      - ./ingestion/data:/data
+    entrypoint: ["mmseqs"]
+    command: ["version"]
+
   annotation-crawler:
     build: ./ingestion
     profiles: ["tools"]
