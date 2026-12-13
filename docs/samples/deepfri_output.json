@@ -1,0 +1,830 @@
+{
+  "proteins": [
+    {
+      "embedding_dim": 1536,
+      "length": 181,
+      "split": "train",
+      "structure_source": "alphafold",
+      "top_go": {
+        "BP": [
+          {
+            "go_id": "GO:1901361",
+            "go_name": "organic cyclic compound catabolic process",
+            "score": 0.522514
+          },
+          {
+            "go_id": "GO:0044270",
+            "go_name": "cellular nitrogen compound catabolic process",
+            "score": 0.495603
+          },
+          {
+            "go_id": "GO:0046700",
+            "go_name": "heterocycle catabolic process",
+            "score": 0.488625
+          },
+          {
+            "go_id": "GO:0044248",
+            "go_name": "cellular catabolic process",
+            "score": 0.487994
+          },
+          {
+            "go_id": "GO:0009056",
+            "go_name": "catabolic process",
+            "score": 0.418874
+          },
+          {
+            "go_id": "GO:1901575",
+            "go_name": "organic substance catabolic process",
+            "score": 0.374502
+          },
+          {
+            "go_id": "GO:0019439",
+            "go_name": "aromatic compound catabolic process",
+            "score": 0.353691
+          },
+          {
+            "go_id": "GO:0055086",
+            "go_name": "nucleobase-containing small molecule metabolic process",
+            "score": 0.244889
+          },
+          {
+            "go_id": "GO:1901565",
+            "go_name": "organonitrogen compound catabolic process",
+            "score": 0.190189
+          },
+          {
+            "go_id": "GO:0034655",
+            "go_name": "nucleobase-containing compound catabolic process",
+            "score": 0.189143
+          }
+        ],
+        "CC": [
+          {
+            "go_id": "GO:0005634",
+            "go_name": "nucleus",
+            "score": 0.343332
+          },
+          {
+            "go_id": "GO:0005829",
+            "go_name": "cytosol",
+            "score": 0.127978
+          },
+          {
+            "go_id": "GO:0043228",
+            "go_name": "non-membrane-bounded organelle",
+            "score": 0.0834
+          },
+          {
+            "go_id": "GO:0043232",
+            "go_name": "intracellular non-membrane-bounded organelle",
+            "score": 0.083102
+          },
+          {
+            "go_id": "GO:0070013",
+            "go_name": "intracellular organelle lumen",
+            "score": 0.052686
+          },
+          {
+            "go_id": "GO:0031974",
+            "go_name": "membrane-enclosed lumen",
+            "score": 0.052026
+          },
+          {
+            "go_id": "GO:0043233",
+            "go_name": "organelle lumen",
+            "score": 0.050776
+          },
+          {
+            "go_id": "GO:0031981",
+            "go_name": "nuclear lumen",
+            "score": 0.043242
+          },
+          {
+            "go_id": "GO:0005654",
+            "go_name": "nucleoplasm",
+            "score": 0.031072
+          },
+          {
+            "go_id": "GO:0005739",
+            "go_name": "mitochondrion",
+            "score": 0.028842
+          }
+        ],
+        "MF": [
+          {
+            "go_id": "GO:0016817",
+            "go_name": "hydrolase activity, acting on acid anhydrides",
+            "score": 0.581036
+          },
+          {
+            "go_id": "GO:0016818",
+            "go_name": "hydrolase activity, acting on acid anhydrides, in phosphorus-containing anhydrides",
+            "score": 0.574165
+          },
+          {
+            "go_id": "GO:0016462",
+            "go_name": "pyrophosphatase activity",
+            "score": 0.290727
+          },
+          {
+            "go_id": "GO:0000287",
+            "go_name": "magnesium ion binding",
+            "score": 0.139378
+          },
+          {
+            "go_id": "GO:0140098",
+            "go_name": "catalytic activity, acting on RNA",
+            "score": 0.124181
+          },
+          {
+            "go_id": "GO:0003723",
+            "go_name": "RNA binding",
+            "score": 0.118798
+          },
+          {
+            "go_id": "GO:0140101",
+            "go_name": "catalytic activity, acting on a tRNA",
+            "score": 0.051265
+          },
+          {
+            "go_id": "GO:0016788",
+            "go_name": "hydrolase activity, acting on ester bonds",
+            "score": 0.041616
+          },
+          {
+            "go_id": "GO:0016765",
+            "go_name": "transferase activity, transferring alkyl or aryl (other than methyl) groups",
+            "score": 0.038357
+          },
+          {
+            "go_id": "GO:0097367",
+            "go_name": "carbohydrate derivative binding",
+            "score": 0.038353
+          }
+        ]
+      },
+      "uniprot_id": "A0A024RBG1"
+    },
+    {
+      "embedding_dim": 1536,
+      "length": 374,
+      "split": "train",
+      "structure_source": "alphafold",
+      "top_go": {
+        "BP": [
+          {
+            "go_id": "GO:0051234",
+            "go_name": "establishment of localization",
+            "score": 0.671228
+          },
+          {
+            "go_id": "GO:0006810",
+            "go_name": "transport",
+            "score": 0.651404
+          },
+          {
+            "go_id": "GO:0006811",
+            "go_name": "ion transport",
+            "score": 0.630534
+          },
+          {
+            "go_id": "GO:0033036",
+            "go_name": "macromolecule localization",
+            "score": 0.462411
+          },
+          {
+            "go_id": "GO:0006820",
+            "go_name": "anion transport",
+            "score": 0.429348
+          },
+          {
+            "go_id": "GO:0051641",
+            "go_name": "cellular localization",
+            "score": 0.428309
+          },
+          {
+            "go_id": "GO:0071702",
+            "go_name": "organic substance transport",
+            "score": 0.423436
+          },
+          {
+            "go_id": "GO:0008104",
+            "go_name": "protein localization",
+            "score": 0.410609
+          },
+          {
+            "go_id": "GO:0071705",
+            "go_name": "nitrogen compound transport",
+            "score": 0.401944
+          },
+          {
+            "go_id": "GO:0045184",
+            "go_name": "establishment of protein localization",
+            "score": 0.392253
+          }
+        ],
+        "CC": [
+          {
+            "go_id": "GO:0031224",
+            "go_name": "intrinsic component of membrane",
+            "score": 0.530508
+          },
+          {
+            "go_id": "GO:0016021",
+            "go_name": "integral component of membrane",
+            "score": 0.517266
+          },
+          {
+            "go_id": "GO:0031090",
+            "go_name": "organelle membrane",
+            "score": 0.509483
+          },
+          {
+            "go_id": "GO:0012505",
+            "go_name": "endomembrane system",
+            "score": 0.368572
+          },
+          {
+            "go_id": "GO:0031967",
+            "go_name": "organelle envelope",
+            "score": 0.324314
+          },
+          {
+            "go_id": "GO:0031966",
+            "go_name": "mitochondrial membrane",
+            "score": 0.311322
+          },
+          {
+            "go_id": "GO:0071944",
+            "go_name": "cell periphery",
+            "score": 0.307217
+          },
+          {
+            "go_id": "GO:0005740",
+            "go_name": "mitochondrial envelope",
+            "score": 0.305755
+          },
+          {
+            "go_id": "GO:0098588",
+            "go_name": "bounding membrane of organelle",
+            "score": 0.304679
+          },
+          {
+            "go_id": "GO:0031975",
+            "go_name": "envelope",
+            "score": 0.288135
+          }
+        ],
+        "MF": [
+          {
+            "go_id": "GO:0022857",
+            "go_name": "transmembrane transporter activity",
+            "score": 0.469603
+          },
+          {
+            "go_id": "GO:0005215",
+            "go_name": "transporter activity",
+            "score": 0.467612
+          },
+          {
+            "go_id": "GO:0015075",
+            "go_name": "ion transmembrane transporter activity",
+            "score": 0.321506
+          },
+          {
+            "go_id": "GO:0015267",
+            "go_name": "channel activity",
+            "score": 0.213703
+          },
+          {
+            "go_id": "GO:0022803",
+            "go_name": "passive transmembrane transporter activity",
+            "score": 0.209198
+          },
+          {
+            "go_id": "GO:0097367",
+            "go_name": "carbohydrate derivative binding",
+            "score": 0.201827
+          },
+          {
+            "go_id": "GO:0005216",
+            "go_name": "ion channel activity",
+            "score": 0.192162
+          },
+          {
+            "go_id": "GO:0015318",
+            "go_name": "inorganic molecular entity transmembrane transporter activity",
+            "score": 0.176578
+          },
+          {
+            "go_id": "GO:0008324",
+            "go_name": "cation transmembrane transporter activity",
+            "score": 0.172152
+          },
+          {
+            "go_id": "GO:0140318",
+            "go_name": "protein transporter activity",
+            "score": 0.171076
+          }
+        ]
+      },
+      "uniprot_id": "A6NG13"
+    },
+    {
+      "embedding_dim": 1536,
+      "length": 93,
+      "split": "train",
+      "structure_source": "alphafold",
+      "top_go": {
+        "BP": [
+          {
+            "go_id": "GO:0051234",
+            "go_name": "establishment of localization",
+            "score": 0.27041
+          },
+          {
+            "go_id": "GO:0006812",
+            "go_name": "cation transport",
+            "score": 0.26744
+          },
+          {
+            "go_id": "GO:0006810",
+            "go_name": "transport",
+            "score": 0.262906
+          },
+          {
+            "go_id": "GO:0006811",
+            "go_name": "ion transport",
+            "score": 0.229277
+          },
+          {
+            "go_id": "GO:0055085",
+            "go_name": "transmembrane transport",
+            "score": 0.188967
+          },
+          {
+            "go_id": "GO:0098655",
+            "go_name": "cation transmembrane transport",
+            "score": 0.162495
+          },
+          {
+            "go_id": "GO:0034220",
+            "go_name": "ion transmembrane transport",
+            "score": 0.141661
+          },
+          {
+            "go_id": "GO:0098662",
+            "go_name": "inorganic cation transmembrane transport",
+            "score": 0.141168
+          },
+          {
+            "go_id": "GO:0051716",
+            "go_name": "cellular response to stimulus",
+            "score": 0.139809
+          },
+          {
+            "go_id": "GO:0022900",
+            "go_name": "electron transport chain",
+            "score": 0.11285
+          }
+        ],
+        "CC": [
+          {
+            "go_id": "GO:0031224",
+            "go_name": "intrinsic component of membrane",
+            "score": 0.599033
+          },
+          {
+            "go_id": "GO:0016021",
+            "go_name": "integral component of membrane",
+            "score": 0.540344
+          },
+          {
+            "go_id": "GO:0071944",
+            "go_name": "cell periphery",
+            "score": 0.388986
+          },
+          {
+            "go_id": "GO:0005886",
+            "go_name": "plasma membrane",
+            "score": 0.323361
+          },
+          {
+            "go_id": "GO:0005576",
+            "go_name": "extracellular region",
+            "score": 0.068426
+          },
+          {
+            "go_id": "GO:0098796",
+            "go_name": "membrane protein complex",
+            "score": 0.025015
+          },
+          {
+            "go_id": "GO:0042597",
+            "go_name": "periplasmic space",
+            "score": 0.01472
+          },
+          {
+            "go_id": "GO:0031226",
+            "go_name": "intrinsic component of plasma membrane",
+            "score": 0.01171
+          },
+          {
+            "go_id": "GO:0009579",
+            "go_name": "thylakoid",
+            "score": 0.008734
+          },
+          {
+            "go_id": "GO:0005887",
+            "go_name": "integral component of plasma membrane",
+            "score": 0.008551
+          }
+        ],
+        "MF": [
+          {
+            "go_id": "GO:0098772",
+            "go_name": "molecular function regulator",
+            "score": 0.98673
+          },
+          {
+            "go_id": "GO:0004866",
+            "go_name": "endopeptidase inhibitor activity",
+            "score": 0.967132
+          },
+          {
+            "go_id": "GO:0061134",
+            "go_name": "peptidase regulator activity",
+            "score": 0.966699
+          },
+          {
+            "go_id": "GO:0004857",
+            "go_name": "enzyme inhibitor activity",
+            "score": 0.964904
+          },
+          {
+            "go_id": "GO:0061135",
+            "go_name": "endopeptidase regulator activity",
+            "score": 0.963691
+          },
+          {
+            "go_id": "GO:0030414",
+            "go_name": "peptidase inhibitor activity",
+            "score": 0.961929
+          },
+          {
+            "go_id": "GO:0030234",
+            "go_name": "enzyme regulator activity",
+            "score": 0.928415
+          },
+          {
+            "go_id": "GO:0004867",
+            "go_name": "serine-type endopeptidase inhibitor activity",
+            "score": 0.774995
+          },
+          {
+            "go_id": "GO:0005102",
+            "go_name": "signaling receptor binding",
+            "score": 0.347571
+          },
+          {
+            "go_id": "GO:0030545",
+            "go_name": "receptor regulator activity",
+            "score": 0.18264
+          }
+        ]
+      },
+      "uniprot_id": "O00626"
+    },
+    {
+      "embedding_dim": 1536,
+      "length": 209,
+      "split": "train",
+      "structure_source": "alphafold",
+      "top_go": {
+        "BP": [
+          {
+            "go_id": "GO:0022900",
+            "go_name": "electron transport chain",
+            "score": 0.389308
+          },
+          {
+            "go_id": "GO:0006091",
+            "go_name": "generation of precursor metabolites and energy",
+            "score": 0.342306
+          },
+          {
+            "go_id": "GO:0045333",
+            "go_name": "cellular respiration",
+            "score": 0.302831
+          },
+          {
+            "go_id": "GO:0015980",
+            "go_name": "energy derivation by oxidation of organic compounds",
+            "score": 0.254728
+          },
+          {
+            "go_id": "GO:0051234",
+            "go_name": "establishment of localization",
+            "score": 0.236789
+          },
+          {
+            "go_id": "GO:0022607",
+            "go_name": "cellular component assembly",
+            "score": 0.230224
+          },
+          {
+            "go_id": "GO:0022904",
+            "go_name": "respiratory electron transport chain",
+            "score": 0.219777
+          },
+          {
+            "go_id": "GO:0006979",
+            "go_name": "response to oxidative stress",
+            "score": 0.218762
+          },
+          {
+            "go_id": "GO:0006812",
+            "go_name": "cation transport",
+            "score": 0.217173
+          },
+          {
+            "go_id": "GO:0006810",
+            "go_name": "transport",
+            "score": 0.21569
+          }
+        ],
+        "CC": [
+          {
+            "go_id": "GO:0042597",
+            "go_name": "periplasmic space",
+            "score": 0.035472
+          },
+          {
+            "go_id": "GO:0005829",
+            "go_name": "cytosol",
+            "score": 0.03172
+          },
+          {
+            "go_id": "GO:0019012",
+            "go_name": "virion",
+            "score": 0.031671
+          },
+          {
+            "go_id": "GO:0044423",
+            "go_name": "virion part",
+            "score": 0.030216
+          },
+          {
+            "go_id": "GO:0005739",
+            "go_name": "mitochondrion",
+            "score": 0.024029
+          },
+          {
+            "go_id": "GO:0019028",
+            "go_name": "viral capsid",
+            "score": 0.021328
+          },
+          {
+            "go_id": "GO:0005634",
+            "go_name": "nucleus",
+            "score": 0.019891
+          },
+          {
+            "go_id": "GO:0043228",
+            "go_name": "non-membrane-bounded organelle",
+            "score": 0.01191
+          },
+          {
+            "go_id": "GO:0043657",
+            "go_name": "host cell",
+            "score": 0.009395
+          },
+          {
+            "go_id": "GO:0005840",
+            "go_name": "ribosome",
+            "score": 0.009282
+          }
+        ],
+        "MF": [
+          {
+            "go_id": "GO:0005198",
+            "go_name": "structural molecule activity",
+            "score": 0.047223
+          },
+          {
+            "go_id": "GO:0030546",
+            "go_name": "signaling receptor activator activity",
+            "score": 0.020007
+          },
+          {
+            "go_id": "GO:0030545",
+            "go_name": "receptor regulator activity",
+            "score": 0.019205
+          },
+          {
+            "go_id": "GO:0048018",
+            "go_name": "receptor ligand activity",
+            "score": 0.017971
+          },
+          {
+            "go_id": "GO:0042802",
+            "go_name": "identical protein binding",
+            "score": 0.014899
+          },
+          {
+            "go_id": "GO:0005102",
+            "go_name": "signaling receptor binding",
+            "score": 0.011004
+          },
+          {
+            "go_id": "GO:0016788",
+            "go_name": "hydrolase activity, acting on ester bonds",
+            "score": 0.010377
+          },
+          {
+            "go_id": "GO:0098772",
+            "go_name": "molecular function regulator",
+            "score": 0.008938
+          },
+          {
+            "go_id": "GO:0052689",
+            "go_name": "carboxylic ester hydrolase activity",
+            "score": 0.007637
+          },
+          {
+            "go_id": "GO:0016811",
+            "go_name": "hydrolase activity, acting on carbon-nitrogen (but not peptide) bonds, in linear amides",
+            "score": 0.007253
+          }
+        ]
+      },
+      "uniprot_id": "O14925"
+    },
+    {
+      "embedding_dim": 1536,
+      "length": 315,
+      "split": "train",
+      "structure_source": "alphafold",
+      "top_go": {
+        "BP": [
+          {
+            "go_id": "GO:0051234",
+            "go_name": "establishment of localization",
+            "score": 0.579941
+          },
+          {
+            "go_id": "GO:0006811",
+            "go_name": "ion transport",
+            "score": 0.574067
+          },
+          {
+            "go_id": "GO:0006810",
+            "go_name": "transport",
+            "score": 0.572195
+          },
+          {
+            "go_id": "GO:0055085",
+            "go_name": "transmembrane transport",
+            "score": 0.483084
+          },
+          {
+            "go_id": "GO:0006812",
+            "go_name": "cation transport",
+            "score": 0.432898
+          },
+          {
+            "go_id": "GO:0098660",
+            "go_name": "inorganic ion transmembrane transport",
+            "score": 0.404317
+          },
+          {
+            "go_id": "GO:0034220",
+            "go_name": "ion transmembrane transport",
+            "score": 0.40361
+          },
+          {
+            "go_id": "GO:0098655",
+            "go_name": "cation transmembrane transport",
+            "score": 0.397027
+          },
+          {
+            "go_id": "GO:0098662",
+            "go_name": "inorganic cation transmembrane transport",
+            "score": 0.360975
+          },
+          {
+            "go_id": "GO:0006820",
+            "go_name": "anion transport",
+            "score": 0.335763
+          }
+        ],
+        "CC": [
+          {
+            "go_id": "GO:0031224",
+            "go_name": "intrinsic component of membrane",
+            "score": 0.695682
+          },
+          {
+            "go_id": "GO:0016021",
+            "go_name": "integral component of membrane",
+            "score": 0.686082
+          },
+          {
+            "go_id": "GO:0071944",
+            "go_name": "cell periphery",
+            "score": 0.473752
+          },
+          {
+            "go_id": "GO:0031090",
+            "go_name": "organelle membrane",
+            "score": 0.462996
+          },
+          {
+            "go_id": "GO:0005886",
+            "go_name": "plasma membrane",
+            "score": 0.450524
+          },
+          {
+            "go_id": "GO:0012505",
+            "go_name": "endomembrane system",
+            "score": 0.413618
+          },
+          {
+            "go_id": "GO:0098588",
+            "go_name": "bounding membrane of organelle",
+            "score": 0.340745
+          },
+          {
+            "go_id": "GO:0098796",
+            "go_name": "membrane protein complex",
+            "score": 0.297516
+          },
+          {
+            "go_id": "GO:0031226",
+            "go_name": "intrinsic component of plasma membrane",
+            "score": 0.288034
+          },
+          {
+            "go_id": "GO:0031410",
+            "go_name": "cytoplasmic vesicle",
+            "score": 0.287782
+          }
+        ],
+        "MF": [
+          {
+            "go_id": "GO:0022857",
+            "go_name": "transmembrane transporter activity",
+            "score": 0.868846
+          },
+          {
+            "go_id": "GO:0005215",
+            "go_name": "transporter activity",
+            "score": 0.844728
+          },
+          {
+            "go_id": "GO:0015075",
+            "go_name": "ion transmembrane transporter activity",
+            "score": 0.816971
+          },
+          {
+            "go_id": "GO:0015318",
+            "go_name": "inorganic molecular entity transmembrane transporter activity",
+            "score": 0.765124
+          },
+          {
+            "go_id": "GO:0022803",
+            "go_name": "passive transmembrane transporter activity",
+            "score": 0.763909
+          },
+          {
+            "go_id": "GO:0015267",
+            "go_name": "channel activity",
+            "score": 0.762844
+          },
+          {
+            "go_id": "GO:0005216",
+            "go_name": "ion channel activity",
+            "score": 0.722506
+          },
+          {
+            "go_id": "GO:0008324",
+            "go_name": "cation transmembrane transporter activity",
+            "score": 0.640259
+          },
+          {
+            "go_id": "GO:0022890",
+            "go_name": "inorganic cation transmembrane transporter activity",
+            "score": 0.57697
+          },
+          {
+            "go_id": "GO:0005261",
+            "go_name": "cation channel activity",
+            "score": 0.563394
+          }
+        ]
+      },
+      "uniprot_id": "O60359"
+    }
+  ],
+  "top_k": 10
+}

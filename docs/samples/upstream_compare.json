@@ -1,0 +1,218 @@
+{
+  "A0A024RBG1": {
+    "length": 181,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "alphafold"
+  },
+  "A6NG13": {
+    "length": 374,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "alphafold"
+  },
+  "K9M1U5": {
+    "length": 196,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "pdb"
+  },
+  "O00626": {
+    "length": 93,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "alphafold"
+  },
+  "O14925": {
+    "length": 209,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "alphafold"
+  },
+  "O15460": {
+    "length": 95,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "pdb"
+  },
+  "O43543": {
+    "length": 312,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "pdb"
+  },
+  "O60359": {
+    "length": 315,
+    "namespaces": {
+      "BP": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 3442,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "CC": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 555,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      },
+      "MF": {
+        "max_abs_diff": 0.0,
+        "mean_abs_diff": 0.0,
+        "terms": 942,
+        "top10_overlap": 10,
+        "top10_same_order": true
+      }
+    },
+    "source": "alphafold"
+  }
+}

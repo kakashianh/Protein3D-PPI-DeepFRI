@@ -1,0 +1,9 @@
+tensorflow-cpu==2.13.1
+numpy==1.24.3
+h5py==3.9.0
+biopython==1.81
+scikit-learn==1.3.2
+matplotlib==3.7.5
+pandas==2.0.3
+pyarrow==12.0.1
+pytest==7.4.4
