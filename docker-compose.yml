@@ -36,6 +36,16 @@ services:
     entrypoint: ["mmseqs"]
     command: ["version"]
 
+  deepfri:
+    build: ./docker/deepfri
+    profiles: ["tools"]
+    working_dir: /workspace
+    environment:
+      TF_CPP_MIN_LOG_LEVEL: "2"
+    volumes:
+      - ./:/workspace
+      - ./models:/models
+
   annotation-crawler:
     build: ./ingestion
     profiles: ["tools"]
