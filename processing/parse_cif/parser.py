@@ -57,6 +57,10 @@ def is_amino_acid(residue_name: str) -> bool:
     name = (residue_name or "").strip().upper()
     if not name:
         return False
+    if len(name) != 3:
+        # mmCIF names nucleotides with one letter (A, C, G, U), amino acids
+        # with three letters.
+        return False
     if name in _EXTRA_ONE_LETTER:
         return True
     try:
@@ -269,7 +273,16 @@ def _residue_frame(
     chain_keys: dict[str, dict[tuple[str, str, str], None]] = {}
     for chain, seq, ins, comp in zip(chains, seq_ids, ins_codes, comp_ids):
         chain_keys.setdefault(chain, {})[(seq, ins, comp)] = None
-    chain_id = max(chain_keys, key=lambda name: len(chain_keys[name]))
+    ca_counts: dict[str, int] = {name: 0 for name in chain_keys}
+    for chain, atom_name in zip(chains, arrays["atom_name"]):
+        if atom_name == "CA":
+            ca_counts[chain] += 1
+    # A chain can be the longest yet hold no Cα atom (for example RNA in a
+    # protein-RNA complex), so prefer chains that have Cα atoms.
+    chain_id = max(
+        chain_keys,
+        key=lambda name: (ca_counts[name] > 0, len(chain_keys[name])),
+    )
     n_chains = len(chain_keys)
 
     residue_rows: dict[tuple[str, str], dict] = {}

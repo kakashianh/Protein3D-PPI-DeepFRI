@@ -72,6 +72,13 @@ def test_resolve_pdb_returns_none_on_404() -> None:
     assert make_rcsb(handler).resolve_pdb("Q99999") is None
 
 
+def test_resolve_pdb_returns_none_on_204() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(204)
+
+    assert make_rcsb(handler).resolve_pdb("Q99999") is None
+
+
 def test_resolve_pdb_retries_server_errors() -> None:
     calls = {"count": 0}
 
@@ -151,3 +158,9 @@ def test_resolve_alphafold_returns_none_when_missing() -> None:
 def test_looks_like_mmcif() -> None:
     assert looks_like_mmcif(b"data_AF-P00533-F1\n_atom_site.group_PDB\n")
     assert not looks_like_mmcif(b"<html>403 Forbidden</html>")
+
+
+def test_looks_like_mmcif_accepts_long_header() -> None:
+    # Large PDB entries put _atom_site far past the first megabyte.
+    header = b"data_9N9J\n" + b"# comment line padding\n" * 120_000
+    assert looks_like_mmcif(header + b"_atom_site.group_PDB\n")
