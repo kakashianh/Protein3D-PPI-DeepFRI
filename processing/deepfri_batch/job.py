@@ -265,22 +265,20 @@ def run(
 
     proteins_ok = int(ok["uniprot_id"].nunique()) if len(ok) else 0
     proteins_failed = int(errors["uniprot_id"].nunique()) if len(errors) else 0
+    inference_seconds = timings.get("inference_seconds", 0.0)
     summary.update(
         {
             "proteins_ok": proteins_ok,
             "proteins_failed": proteins_failed,
             "embeddings": int(len(ok)),
-            "go_predictions": int(len(ok) * 0),
+            "go_predictions": _count_go_rows(output) if proteins_ok else 0,
             "models": models,
             "timings_seconds": timings,
-            "seconds_per_protein": round(
-                timings.get("inference_seconds", 0.0) / proteins_ok, 3
-            )
-            if proteins_ok
-            else None,
+            "seconds_per_protein": (
+                round(inference_seconds / proteins_ok, 3) if proteins_ok else None
+            ),
         }
     )
-    summary["go_predictions"] = _count_go_rows(output) if proteins_ok else 0
     summary["paths"] = {
         "embeddings": str(output / "embeddings"),
         "go_predictions": str(output / "go_predictions"),
