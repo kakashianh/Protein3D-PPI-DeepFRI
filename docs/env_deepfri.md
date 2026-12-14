@@ -68,3 +68,20 @@ docker run --rm \
   per matrix; 100 proteins run one at a time, so RAM stays small.
 - **Score threshold**: only the top `--top-k` GO terms (default 10) are stored.
   The DeepFRI default cut-off of 0.1 is not applied at write time.
+
+## Batch inference image (PPD-11)
+
+`protein3d-deepfri:0.2` adds what the Spark job needs:
+
+| Component | Version | Note |
+| --- | --- | --- |
+| Java | `openjdk-17-jre-headless` (Debian slim) | Spark needs a JVM |
+| PySpark | `3.5.3` | last line that supports Python 3.8 |
+| PyYAML | `6.0.1` | reads `processing/deepfri_batch/config.yaml` |
+
+- Image size: 989 MB (0.1 was 592 MB).
+- `entrypoint.sh` is filtered with `sed -i 's/\r$//'` in the Dockerfile: a
+  Windows checkout can add CRLF and break the shebang.
+- Spark runs inside the container with `--master local[1]` or `local[2]`.
+  With 4 GB for Docker, two executors stay under 1.8 GB.
+- Numbers of the 100 protein demo run: `.task/PPD-11/plan.md` section 10.

@@ -6,4 +6,6 @@ scikit-learn==1.3.2
 matplotlib==3.7.5
 pandas==2.0.3
 pyarrow==12.0.1
+PyYAML==6.0.1
+pyspark==3.5.3
 pytest==7.4.4
