@@ -7,7 +7,6 @@ logs_dir: ingestion/data/processed/go_head
 predictions_dir: ingestion/data/processed/go_head_predictions
 
 namespaces: [MF, BP, CC]
-embedding_dim: 1536
 min_positives: 3
 seeds: [0, 1, 2]
 epochs: 200

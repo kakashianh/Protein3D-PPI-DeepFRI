@@ -86,7 +86,7 @@ Kích thước dữ liệu cần đưa lên:
 - [x] Tạo ma trận nhãn `Y` (protein × GO term) cho từng namespace.
   - Kết quả: MF 17 term, BP 15 term, CC 20 term (N=3, đếm trên train). Số dương train: MF 135, BP 62, CC 191.
 - [x] Kiểm tra không có protein test trong train; dừng nếu có.
-  - Kết quả: dataset train chỉ nạp `train` và `val`; `load_splits` báo lỗi nếu trùng `uniprot_id`; `check_disjoint` chặn protein nằm ở 2 split. Không có protein test trong lúc train.
+  - Kết quả: dataset train chỉ nạp `train` và `val`; `load_splits` báo lỗi nếu trùng `uniprot_id`, protein nằm ở 2 split hoặc split lạ. Không có protein test trong lúc train.
 - [x] Lưu `label_encoder.json` map GO ID sang cột.
   - Kết quả: `models/go_head/{namespace}/label_encoder.json` cho cả ba namespace.
 
@@ -129,8 +129,8 @@ Kích thước dữ liệu cần đưa lên:
   - Kết quả: `test_checkpoint_reload_gives_the_same_scores`; đối chiếu checkpoint với `predictions.parquet` lệch tối đa 6e-8.
 - [x] Kiểm tra điểm nằm trong [0, 1].
   - Kết quả: có kiểm tra trong `predict.py`; điểm thật nằm trong 0,317–0,572.
-- [x] Test bổ sung: cùng seed cho cùng kết quả, lọc `min_positives`, `fmax`, chặn trùng split, test không vào dataset train.
-  - Kết quả: `processing/tests/test_go_head.py`, 10 test, tất cả pass.
+- [x] Test bổ sung: cùng seed cho cùng kết quả, lọc `min_positives`, `fmax`, chặn trùng split, bỏ nhãn âm, test không vào dataset train.
+  - Kết quả: `processing/tests/test_go_head.py`, 12 test, tất cả pass.
 
 ## 6. Kiểm thử và kiểm chứng
 
@@ -177,4 +177,4 @@ Lệnh: `cd processing && python -m go_head train` rồi `python -m go_head pred
 - So sánh nhanh với DeepFRI pretrained (PPD-11): tỉ lệ top-1 của head nằm trong top-10 GO của DeepFRI pretrained là MF 0/100, BP 11/100, CC 62/100; điểm lớn nhất trung bình mỗi protein gần như bằng nhau (head 0,506–0,526 so với pretrained 0,510–0,530).
 - Đầu ra: `models/go_head/{namespace}/checkpoint.pt`, `metrics.json`, `label_encoder.json`; log `ingestion/data/processed/go_head/{namespace}/grid_results.csv`, `train_seed{0,1,2}.csv`, `metrics.json`; dự đoán `ingestion/data/processed/go_head_predictions/{namespace}/predictions.parquet` (1.700/1.500/2.000 dòng) và `top_terms.csv`.
 - Lưu ý môi trường: `pip install --index-url https://download.pytorch.org/whl/cpu torch` lần đầu lấy torch 2.15.0+cpu nhưng bị lỗi nạp `shm.dll` (thiếu DLL phụ thuộc trên Windows này); hạ về `torch==2.5.1` thì chạy được. Requirements ghi `torch>=2.2,<3`; nên cài bản 2.5.1+cpu trước khi chạy train.
-- Test: `processing/tests/test_go_head.py` 10 test, pass.
+- Test: `processing/tests/test_go_head.py` 12 test, pass.

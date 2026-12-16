@@ -16,7 +16,7 @@ MLP nhỏ cho từng namespace (MF, BP, CC), chỉ train lớp đầu trên embe
 - Grid nhỏ trên **val** (`hidden` 256/512, `dropout` 0.2/0.5, `lr` 1e-3/5e-4); không dùng test.
 - Cấu hình tốt nhất chạy 3 seed (0, 1, 2). Checkpoint lưu seed có val Fmax cao nhất.
 - Early stopping theo val Fmax (hàm `fmax` trong `metrics.py`, cùng định nghĩa với PPD-18; sẽ thay bằng module của PPD-18 khi có).
-- Dữ liệu train chỉ nạp `train` và `val`; test không vào dataset lúc train. `check_disjoint` chặn protein nằm ở 2 split.
+- Dữ liệu train chỉ nạp `train` và `val`; test không vào dataset lúc train. `load_splits` báo lỗi nếu một protein nằm ở 2 split hoặc split lạ.
 
 ## Chạy
 

@@ -22,6 +22,7 @@ WEIGHT_DECAY = 1e-5
 EPOCHS = 200
 PATIENCE = 20
 POS_WEIGHT_CAP = 20.0
+DEFAULT_GRID = {"hidden": [256, 512], "dropout": [0.2, 0.5], "lr": [1e-3, 5e-4]}
 
 
 @dataclass
@@ -134,22 +135,21 @@ def train_one(
 
 
 def grid_configs(grid: dict, epochs: int, patience: int) -> list[TrainConfig]:
-    configs = []
-    for hidden in grid["hidden"]:
-        for dropout in grid["dropout"]:
-            for lr in grid["lr"]:
-                configs.append(
-                    TrainConfig(
-                        hidden=int(hidden),
-                        dropout=float(dropout),
-                        lr=float(lr),
-                        epochs=epochs,
-                        patience=patience,
-                    )
-                )
-    if not configs:
-        raise ValueError("grid must define hidden, dropout and lr")
-    return configs
+    for key in ("hidden", "dropout", "lr"):
+        if not grid.get(key):
+            raise ValueError(f"grid needs a non-empty '{key}' list")
+    return [
+        TrainConfig(
+            hidden=int(hidden),
+            dropout=float(dropout),
+            lr=float(lr),
+            epochs=epochs,
+            patience=patience,
+        )
+        for hidden in grid["hidden"]
+        for dropout in grid["dropout"]
+        for lr in grid["lr"]
+    ]
 
 
 def train_namespace(
@@ -254,8 +254,7 @@ def run_training(
     grid: dict | None = None,
     model_version: str = MODEL_VERSION,
 ) -> dict:
-    grid = grid or {"hidden": [256, 512], "dropout": [0.2, 0.5], "lr": [1e-3, 5e-4]}
-    configs = grid_configs(grid, epochs, patience)
+    configs = grid_configs(grid or DEFAULT_GRID, epochs, patience)
     started = time.perf_counter()
     results = {}
     for namespace in namespaces:

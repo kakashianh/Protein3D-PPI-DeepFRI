@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .dataset import load_embeddings, load_splits
@@ -23,16 +24,22 @@ def predict_namespace(
 ) -> dict:
     namespace = namespace.upper()
     model_path = Path(models_dir) / namespace / "checkpoint.pt"
+    if not model_path.is_file():
+        raise FileNotFoundError(f"missing checkpoint {model_path}; run 'go_head train' first")
     model, meta = load_checkpoint(model_path)
     terms = list(meta["terms"])
     ids, X = load_embeddings(embeddings_path, namespace)
+    if X.shape[1] != int(meta["dim"]):
+        raise ValueError(
+            f"{namespace}: embedding has {X.shape[1]} dims, but the checkpoint expects {meta['dim']}"
+        )
     splits = load_splits(splits_path)
     missing = [uniprot_id for uniprot_id in ids if uniprot_id not in splits]
     if missing:
         raise ValueError(f"proteins missing from splits: {', '.join(missing[:5])}")
     scores = predict_scores(model, X)
-    if len(terms) and (scores.min() < 0.0 or scores.max() > 1.0):
-        raise ValueError(f"{namespace}: score outside [0, 1]")
+    if len(terms) and (not np.isfinite(scores).all() or scores.min() < 0.0 or scores.max() > 1.0):
+        raise ValueError(f"{namespace}: score outside [0, 1] or not finite")
     model_version = meta.get("model_version", "unknown")
 
     frame = pd.DataFrame(

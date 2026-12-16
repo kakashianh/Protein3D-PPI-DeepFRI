@@ -10,14 +10,21 @@ import numpy as np
 
 
 def fmax(y_true, y_score, step: float = 0.01) -> tuple[float, float]:
-    """Return ``(fmax, best_threshold)`` for binary label and score matrices."""
+    """Return ``(fmax, best_threshold)`` for binary label and score matrices.
+
+    Both matrices are proteins x GO terms. Precision and recall are averaged
+    over the proteins that have at least one true label; a protein with no
+    predicted term above the threshold counts as precision 0 and recall 0.
+    """
 
     true = np.asarray(y_true, dtype=bool)
     score = np.asarray(y_score, dtype=np.float32)
+    if true.ndim != 2 or score.ndim != 2:
+        raise ValueError("labels and scores must be 2D matrices")
     if true.shape != score.shape:
         raise ValueError(f"shape mismatch: labels {true.shape}, scores {score.shape}")
     has_label = true.any(axis=1)
-    if true.ndim != 2 or not has_label.any():
+    if not has_label.any():
         return 0.0, 0.0
     true = true[has_label]
     score = score[has_label]

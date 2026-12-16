@@ -47,7 +47,7 @@ def save_checkpoint(path: Path, model: GoHead, meta: dict) -> None:
 
 
 def load_checkpoint(path: Path) -> tuple[GoHead, dict]:
-    payload = torch.load(Path(path), map_location="cpu", weights_only=False)
+    payload = torch.load(Path(path), map_location="cpu", weights_only=True)
     meta = payload["meta"]
     model = GoHead(meta["dim"], meta["hidden"], len(meta["terms"]), meta["dropout"])
     model.load_state_dict(payload["state_dict"])

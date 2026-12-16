@@ -10,6 +10,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 NAMESPACES = ("MF", "BP", "CC")
+SPLITS = ("train", "val", "test")
 TRAIN_SPLITS = ("train", "val")
 
 
@@ -26,57 +27,62 @@ def _read_parquet(path: Path, columns: list[str] | None = None):
     return pq.read_table(path, columns=columns).to_pandas()
 
 
+def _columns(path: Path, wanted: list[str], optional: tuple[str, ...] = ()) -> list[str]:
+    """Columns to read: ``wanted`` plus the optional ones the file has."""
+
+    path = Path(path)
+    schema = pq.ParquetDataset(path).schema if path.is_dir() else pq.read_schema(path)
+    return wanted + [name for name in optional if name in schema.names]
+
+
 def load_embeddings(path: Path, namespace: str) -> tuple[list[str], np.ndarray]:
     """Return ``(uniprot_ids, matrix)`` of one namespace, sorted by UniProt ID."""
 
+    namespace = namespace.upper()
     frame = _read_parquet(path, ["uniprot_id", "embedding", "model_name"])
-    frame = frame[frame["model_name"].map(namespace_from_model) == namespace.upper()]
+    frame = frame[frame["model_name"].map(namespace_from_model) == namespace]
     frame = frame.sort_values("uniprot_id")
     if frame.empty:
         raise ValueError(f"no embedding found for namespace {namespace}")
+    if frame["uniprot_id"].duplicated().any():
+        raise ValueError(f"namespace {namespace} has duplicate uniprot_id values")
     matrix = np.stack([np.asarray(vector, dtype=np.float32).ravel() for vector in frame["embedding"]])
     if not np.isfinite(matrix).all():
         raise ValueError(f"embedding of namespace {namespace} has non-finite values")
     return [str(value) for value in frame["uniprot_id"]], matrix
 
 
+def split_mapping(frame) -> dict[str, str]:
+    """Map uniprot_id -> split; stop on a duplicate or a protein in two splits."""
+
+    splits: dict[str, str] = {}
+    overlap = set()
+    for uniprot_id, split in zip(frame["uniprot_id"], frame["split"]):
+        uniprot_id, split = str(uniprot_id), str(split)
+        if split not in SPLITS:
+            raise ValueError(f"unknown split {split!r} for {uniprot_id}")
+        other = splits.setdefault(uniprot_id, split)
+        if other != split:
+            overlap.add(uniprot_id)
+    if overlap:
+        raise ValueError(f"proteins in more than one split: {', '.join(sorted(overlap)[:5])}")
+    return splits
+
+
 def load_splits(path: Path) -> dict[str, str]:
     """Map uniprot_id -> split (``train``, ``val`` or ``test``)."""
 
-    frame = _read_parquet(path, ["uniprot_id", "split"])
-    if frame["uniprot_id"].duplicated().any():
-        raise ValueError("splits table has duplicate uniprot_id values")
-    return {str(row.uniprot_id): str(row.split) for row in frame.itertuples(index=False)}
-
-
-def check_disjoint(splits) -> None:
-    """Stop when a protein sits in more than one split (would leak test data).
-
-    ``splits`` is a mapping uniprot_id -> split, or a DataFrame with the
-    ``uniprot_id`` and ``split`` columns.
-    """
-
-    if isinstance(splits, dict):
-        pairs = splits.items()
-    else:
-        pairs = zip(splits["uniprot_id"], splits["split"])
-    seen: dict[str, str] = {}
-    overlap = []
-    for uniprot_id, split in pairs:
-        uniprot_id, split = str(uniprot_id), str(split)
-        other = seen.get(uniprot_id)
-        if other is not None and other != split:
-            overlap.append(uniprot_id)
-        seen[uniprot_id] = split
-    if overlap:
-        raise ValueError(f"proteins in more than one split: {', '.join(sorted(set(overlap))[:5])}")
+    return split_mapping(_read_parquet(path, ["uniprot_id", "split"]))
 
 
 def load_go_labels(path: Path, namespace: str) -> dict[str, set[str]]:
-    """Map uniprot_id -> set of GO terms of one namespace (positive labels only)."""
+    """Map uniprot_id -> set of positive GO terms of one namespace."""
 
-    frame = _read_parquet(path, ["uniprot_id", "go_id", "namespace"])
-    frame = frame[frame["namespace"] == namespace.upper()]
+    columns = _columns(path, ["uniprot_id", "go_id", "namespace"], optional=("is_negative",))
+    frame = _read_parquet(path, columns)
+    frame = frame[frame["namespace"].astype(str).str.upper() == namespace.upper()]
+    if "is_negative" in frame.columns:
+        frame = frame[~frame["is_negative"].eq(True)]
     labels: dict[str, set[str]] = {}
     for row in frame.itertuples(index=False):
         labels.setdefault(str(row.uniprot_id), set()).add(str(row.go_id))
@@ -126,8 +132,10 @@ def build_dataset(
     """
 
     namespace = namespace.upper()
+    unknown = set(allowed_splits) - set(SPLITS)
+    if unknown:
+        raise ValueError(f"unknown split name: {', '.join(sorted(unknown))}")
     splits = load_splits(splits_path)
-    check_disjoint(splits)
     ids, matrix = load_embeddings(embeddings_path, namespace)
     labels = load_go_labels(labels_path, namespace)
 
@@ -143,6 +151,8 @@ def build_dataset(
             continue
         for term in labels.get(uniprot_id, set()):
             term_counts[term] = term_counts.get(term, 0) + 1
+    if min_positives < 1:
+        raise ValueError(f"min_positives must be at least 1, got {min_positives}")
     terms = sorted(term for term, count in term_counts.items() if count >= min_positives)
     term_index = {term: index for index, term in enumerate(terms)}
 

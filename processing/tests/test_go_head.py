@@ -5,9 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-import torch
 
-from go_head.dataset import build_dataset, check_disjoint
+from go_head.dataset import build_dataset, load_splits
 from go_head.metrics import fmax
 from go_head.model import load_checkpoint, predict_scores, save_checkpoint
 from go_head.predict import predict_namespace
@@ -109,13 +108,43 @@ def test_fmax_is_one_for_perfect_scores_and_zero_for_no_labels():
     y = np.array([[1, 0], [0, 1]])
     assert fmax(y, y.astype(np.float32))[0] == pytest.approx(1.0)
     assert fmax(np.zeros((2, 2)), np.zeros((2, 2))) == (0.0, 0.0)
+    with pytest.raises(ValueError, match="2D matrices"):
+        fmax(np.array([1, 0]), np.array([0.9, 0.1]))
 
 
-def test_check_disjoint_rejects_a_protein_in_two_splits():
-    check_disjoint({"P1": "train", "P2": "val", "P3": "test"})
+def test_fmax_skips_proteins_without_labels():
+    # The second protein has no true label, so its scores must not matter.
+    y = np.array([[1, 0], [0, 0]])
+    scores = np.array([[0.9, 0.1], [0.9, 0.9]], dtype=np.float32)
+    assert fmax(y, scores)[0] == pytest.approx(1.0)
+    # Predicting both terms gives precision 1/2, recall 1 -> F1 2/3.
+    wrong = np.array([[0.1, 0.9]], dtype=np.float32)
+    value, threshold = fmax(np.array([[1, 0]]), wrong)
+    assert value == pytest.approx(2 / 3)
+    assert threshold == 0.0
+
+
+def test_load_splits_rejects_a_protein_in_two_splits(tmp_path):
+    path = tmp_path / "splits.parquet"
     frame = pd.DataFrame({"uniprot_id": ["P1", "P2", "P1"], "split": ["train", "val", "test"]})
-    with pytest.raises(ValueError, match="more than one split"):
-        check_disjoint(frame)
+    frame.to_parquet(path, index=False)
+    with pytest.raises(ValueError, match="more than one split: P1"):
+        load_splits(path)
+    frame = pd.DataFrame({"uniprot_id": ["P1"], "split": ["valid"]})
+    frame.to_parquet(path, index=False)
+    with pytest.raises(ValueError, match="unknown split 'valid'"):
+        load_splits(path)
+
+
+def test_negative_annotations_are_not_labels(tmp_path):
+    embeddings, splits, labels = _write_tables(tmp_path)
+    frame = pd.read_parquet(labels)
+    extra = pd.DataFrame(
+        [{"uniprot_id": "P000", "go_id": "GO:9999999", "namespace": "MF", "is_negative": True}]
+    )
+    pd.concat([frame, extra]).to_parquet(labels, index=False)
+    dataset = build_dataset(embeddings, splits, labels, "MF", min_positives=1)
+    assert "GO:9999999" not in dataset.terms
 
 
 def test_test_split_never_enters_training_dataset(tmp_path):
@@ -130,7 +159,7 @@ def test_build_dataset_rejects_overlapping_splits(tmp_path):
     duplicate = splits.iloc[[0]].copy()
     duplicate["split"] = "val"
     pd.concat([splits, duplicate]).to_parquet(splits_path, index=False)
-    with pytest.raises(ValueError, match="duplicate uniprot_id"):
+    with pytest.raises(ValueError, match="more than one split"):
         build_dataset(embeddings, splits_path, labels_path, "MF", min_positives=1)
 
 
@@ -139,6 +168,8 @@ def test_predict_rows_match_proteins_times_terms(tmp_path):
     dataset = build_dataset(embeddings, splits, labels, "MF", min_positives=1, allowed_splits=("train", "val"))
     run = train_one(dataset, TrainConfig(hidden=16, epochs=2, patience=2), seed=0)
     meta = {"dim": dataset.dim, "hidden": 16, "dropout": 0.2, "terms": dataset.terms}
+    with pytest.raises(FileNotFoundError, match="run 'go_head train' first"):
+        predict_namespace(tmp_path / "missing", embeddings, splits, "MF", tmp_path / "preds")
     save_checkpoint(tmp_path / "models" / "MF" / "checkpoint.pt", run["model"], meta)
     summary = predict_namespace(tmp_path / "models", embeddings, splits, "MF", tmp_path / "preds")
     frame = pd.read_parquet(tmp_path / "preds" / "MF" / "predictions.parquet")
