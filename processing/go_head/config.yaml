@@ -1,0 +1,21 @@
+# PPD-13 GO head. Paths are relative to the repository root.
+embeddings: ingestion/data/processed/deepfri_batch/embeddings
+splits: ingestion/data/processed/splits/splits.parquet
+labels: ingestion/data/processed/splits/go_annotations_filtered.parquet
+models_dir: models/go_head
+logs_dir: ingestion/data/processed/go_head
+predictions_dir: ingestion/data/processed/go_head_predictions
+
+namespaces: [MF, BP, CC]
+embedding_dim: 1536
+min_positives: 3
+seeds: [0, 1, 2]
+epochs: 200
+patience: 20
+model_version: go-head-mlp-0.1
+
+# Small grid: val Fmax only, never test.
+grid:
+  hidden: [256, 512]
+  dropout: [0.2, 0.5]
+  lr: [0.001, 0.0005]
