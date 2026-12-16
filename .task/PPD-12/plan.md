@@ -86,7 +86,7 @@ Ghi chú thiết kế:
 
 ### Step 4 — Truy vấn ANN
 - [x] `search_by_vector(vec, k, namespace=None)` trả về `uniprot_id`, `score`, `gene_name`.
-- [x] `search_by_uniprot(uniprot_id, k, namespace=None)` tự lấy vector từ collection.
+- [x] `search_by_uniprot(uniprot_id, k, namespace=None)` tự lấy vector từ collection; mặc định namespace MF, không có bản ghi MF thì báo lỗi, không tự chuyển sang namespace khác.
 - [x] `get_by_id(uniprot_id)` cho API ở [PPD-20](../PPD-20/plan.md).
 - [x] Giới hạn `k` tối đa (mặc định 100), trả lỗi rõ khi `k` vượt giới hạn.
 

@@ -34,7 +34,7 @@ python -m vector_db search --vector query.npy --k 10
 ```
 
 - `upsert` chạy lại an toàn: bản ghi cùng `inference_version` được bỏ qua, bản ghi khác phiên bản được cập nhật.
-- `search --uniprot` lấy embedding đã lưu của protein (mặc định namespace MF), trả về chính protein đó ở vị trí đầu.
+- `search --uniprot` lấy embedding đã lưu của protein (mặc định namespace MF), trả về chính protein đó ở vị trí đầu. Nếu protein không có bản ghi ở namespace đó thì báo lỗi, không tự chuyển sang namespace khác.
 - `k` phải từ 1 đến `max_k` (mặc định 100).
 - Vector truyền vào phải đúng 1536 chiều; sai chiều hoặc sai `k` báo lỗi rõ.
 

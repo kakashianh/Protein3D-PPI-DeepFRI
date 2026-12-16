@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from pymilvus import MilvusClient
 from .schema import (
     EMBEDDING_FIELD,
     METADATA_FIELDS,
+    NAMESPACES,
     PRIMARY_KEY,
     CollectionSettings,
     ensure_collection,
@@ -26,6 +28,17 @@ def namespace_from_model(model_name: str) -> str:
     """``DeepFRI-GCN-MF`` -> ``MF``."""
 
     return str(model_name).rsplit("-", 1)[-1].upper()
+
+
+def check_namespace(namespace: str | None) -> str | None:
+    """Upper-case and validate a namespace (``None`` stays ``None``)."""
+
+    if namespace is None:
+        return None
+    value = str(namespace).upper()
+    if value not in NAMESPACES:
+        raise ValueError(f"namespace must be one of {', '.join(NAMESPACES)}, got {namespace!r}")
+    return value
 
 
 def normalize_vector(vector) -> np.ndarray:
@@ -53,9 +66,7 @@ def _go_strings(go_predictions, top_k: int = 10):
     if go_predictions.empty:
         return {}
     frame = go_predictions.sort_values("score", ascending=False)
-    top_namespace = (
-        frame.groupby("uniprot_id", sort=False).head(1).set_index("uniprot_id")["namespace"]
-    )
+    top_namespace = frame.groupby("uniprot_id", sort=False)["namespace"].first()
     result: dict[str, tuple[str, str]] = {}
     for uniprot_id, group in frame.groupby("uniprot_id", sort=False):
         parts = []
@@ -134,7 +145,7 @@ def existing_versions(client: MilvusClient, name: str, ids: list[str]) -> dict[s
     found: dict[str, str] = {}
     for start in range(0, len(ids), UPSERT_BATCH_SIZE):
         batch = ids[start : start + UPSERT_BATCH_SIZE]
-        quoted = ", ".join('"' + value.replace('"', '\\"') + '"' for value in batch)
+        quoted = ", ".join(json.dumps(value) for value in batch)
         rows = client.query(
             collection_name=name,
             filter=f"{PRIMARY_KEY} in [{quoted}]",
@@ -219,12 +230,13 @@ class ProteinVectorStore:
 
         k = self._check_k(k)
         query = self._check_vector(vector)
+        namespace = check_namespace(namespace)
         if self.count() == 0:
             return []
         search_params = {"metric_type": self.settings.metric, "params": {}}
         if self.settings.index_type.upper() == "HNSW":
             search_params["params"] = {"ef": self.settings.search_ef}
-        filter_expr = f'namespace == "{namespace.upper()}"' if namespace else None
+        filter_expr = f'namespace == "{namespace}"' if namespace else None
         results = self.client.search(
             collection_name=self.settings.name,
             data=[query],
@@ -263,24 +275,19 @@ class ProteinVectorStore:
     def search_by_uniprot(
         self, uniprot_id: str, k: int = 10, namespace: str | None = None
     ) -> list[dict]:
-        """Top-k neighbours of a stored protein. The protein itself comes first."""
+        """Top-k neighbours of a stored protein. The protein itself comes first.
+
+        Without ``namespace`` the MF embedding is used. If that record is
+        missing, raise ``KeyError``; never fall back to another namespace.
+        """
 
         k = self._check_k(k)
-        target = (namespace or "MF").upper()
-        rows = self._embedding_rows(uniprot_id, target)
-        if not rows and namespace is None:
-            for other in ("BP", "CC"):
-                rows = self._embedding_rows(uniprot_id, other)
-                if rows:
-                    target = other
-                    break
-        if not rows:
-            raise KeyError(f"{uniprot_id} is not in the collection")
-        return self.search_by_vector(rows[0][EMBEDDING_FIELD], k, namespace=target)
-
-    def _embedding_rows(self, uniprot_id: str, namespace: str) -> list[dict]:
+        target = check_namespace(namespace) or "MF"
         rows = self.client.get(
             collection_name=self.settings.name,
-            ids=[primary_key(uniprot_id, namespace)],
+            ids=[primary_key(uniprot_id, target)],
         )
-        return [row for row in rows if row.get(EMBEDDING_FIELD) is not None]
+        rows = [row for row in rows if row.get(EMBEDDING_FIELD) is not None]
+        if not rows:
+            raise KeyError(f"{uniprot_id}:{target} is not in the collection")
+        return self.search_by_vector(rows[0][EMBEDDING_FIELD], k, namespace=target)

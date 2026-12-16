@@ -18,12 +18,18 @@ from .schema import (
     DEFAULT_MAX_K,
     DEFAULT_METRIC,
     DEFAULT_SEARCH_EF,
+    NAMESPACES,
     CollectionSettings,
 )
 from .store import ProteinVectorStore, load_records
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = REPO_ROOT / "processing" / "vector_db" / "config.yaml"
+DATA_DIR = REPO_ROOT / "ingestion" / "data"
+DEFAULT_DB = DATA_DIR / "processed" / "vector_db" / "milvus_lite.db"
+DEFAULT_EMBEDDINGS = DATA_DIR / "processed" / "deepfri_batch" / "embeddings"
+DEFAULT_GO_PREDICTIONS = DATA_DIR / "processed" / "deepfri_batch" / "go_predictions"
+DEFAULT_PROTEINS = DATA_DIR / "interim" / "proteins"
 
 
 def _config_defaults(path: Path) -> dict:
@@ -47,11 +53,7 @@ def build_parser(defaults: dict | None = None) -> argparse.ArgumentParser:
         description="Store DeepFRI protein embeddings in Milvus Lite and query top-k neighbours.",
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument(
-        "--db",
-        type=Path,
-        default=_path(defaults.get("db_path"), REPO_ROOT / "ingestion" / "data" / "processed" / "vector_db" / "milvus_lite.db"),
-    )
+    parser.add_argument("--db", type=Path, default=_path(defaults.get("db_path"), DEFAULT_DB))
     parser.add_argument("--collection", default=defaults.get("collection", COLLECTION_NAME))
     parser.add_argument("--dim", type=int, default=defaults.get("dim", DEFAULT_DIM))
     parser.add_argument("--metric", default=defaults.get("metric", DEFAULT_METRIC))
@@ -64,17 +66,17 @@ def build_parser(defaults: dict | None = None) -> argparse.ArgumentParser:
     upsert.add_argument(
         "--embeddings",
         type=Path,
-        default=_path(defaults.get("embeddings"), REPO_ROOT / "ingestion" / "data" / "processed" / "deepfri_batch" / "embeddings"),
+        default=_path(defaults.get("embeddings"), DEFAULT_EMBEDDINGS),
     )
     upsert.add_argument(
         "--go-predictions",
         type=Path,
-        default=_path(defaults.get("go_predictions"), REPO_ROOT / "ingestion" / "data" / "processed" / "deepfri_batch" / "go_predictions"),
+        default=_path(defaults.get("go_predictions"), DEFAULT_GO_PREDICTIONS),
     )
     upsert.add_argument(
         "--proteins",
         type=Path,
-        default=_path(defaults.get("proteins"), REPO_ROOT / "ingestion" / "data" / "interim" / "proteins"),
+        default=_path(defaults.get("proteins"), DEFAULT_PROTEINS),
     )
     upsert.add_argument("--go-top-k", type=int, default=defaults.get("go_top_k", 10))
 
@@ -83,7 +85,7 @@ def build_parser(defaults: dict | None = None) -> argparse.ArgumentParser:
     source.add_argument("--uniprot", help="Use the stored embedding of this protein.")
     source.add_argument("--vector", type=Path, help="Path to a .npy file with one vector.")
     search.add_argument("--k", type=int, default=10)
-    search.add_argument("--namespace", default=None, choices=["MF", "BP", "CC", "mf", "bp", "cc"])
+    search.add_argument("--namespace", type=str.upper, default=None, choices=list(NAMESPACES))
 
     get = commands.add_parser("get", help="Show the stored metadata of one protein.")
     get.add_argument("--uniprot", required=True)
@@ -148,10 +150,14 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         _print(rows)
         return 0
-    if args.vector is not None:
-        hits = store.search_by_vector(np.load(args.vector), args.k, namespace=args.namespace)
-    else:
-        hits = store.search_by_uniprot(args.uniprot, args.k, namespace=args.namespace)
+    try:
+        if args.vector is not None:
+            hits = store.search_by_vector(np.load(args.vector), args.k, namespace=args.namespace)
+        else:
+            hits = store.search_by_uniprot(args.uniprot, args.k, namespace=args.namespace)
+    except (KeyError, ValueError) as exc:
+        print(exc.args[0] if exc.args else exc)
+        return 1
     _print(hits)
     return 0
 

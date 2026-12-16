@@ -74,7 +74,7 @@ def build_schema(dim: int = DEFAULT_DIM):
 
 
 def build_index_params(settings: CollectionSettings):
-    """HNSW index with COSINE metric, as recorded in ``config/milvus.yaml``."""
+    """HNSW index with COSINE metric, as recorded in ``vector_db/config.yaml``."""
 
     index = MilvusClient.prepare_index_params()
     params = {}

@@ -139,6 +139,39 @@ def test_reopened_store_can_search(tmp_path):
     assert again.search_by_uniprot("P00", k=2)[0]["uniprot_id"] == "P00"
 
 
+def test_search_by_uniprot_does_not_jump_to_another_namespace(tmp_path):
+    store = ProteinVectorStore(tmp_path / "milvus.db", _settings())
+    store.upsert(_records(tmp_path, n=2))
+    vector = (np.ones(DIM, dtype=np.float32) / np.sqrt(DIM)).tolist()
+    store.client.upsert(
+        collection_name=store.settings.name,
+        data=[
+            {
+                "id": "P99:BP",
+                "uniprot_id": "P99",
+                "namespace": "BP",
+                "embedding": vector,
+                "gene_name": "GENE99",
+                "structure_source": "pdb",
+                "go_predicted": "",
+                "namespace_top": "BP",
+                "inference_version": "v1",
+                "updated_at": 1,
+            }
+        ],
+    )
+    # Default namespace is MF; P99 has no MF record, so this must fail.
+    with pytest.raises(KeyError, match="P99:MF is not in the collection"):
+        store.search_by_uniprot("P99", k=3)
+    hits = store.search_by_uniprot("P99", k=3, namespace="BP")
+    assert hits[0]["uniprot_id"] == "P99"
+    assert all(hit["namespace"] == "BP" for hit in hits)
+    with pytest.raises(ValueError, match="namespace must be one of MF, BP, CC"):
+        store.search_by_uniprot("P00", k=3, namespace="XX")
+    with pytest.raises(ValueError, match="namespace must be one of MF, BP, CC"):
+        store.search_by_vector(vector, k=3, namespace="XX")
+
+
 def test_empty_collection_returns_empty_list(tmp_path):
     store = ProteinVectorStore(tmp_path / "milvus.db", _settings())
     assert store.count() == 0
