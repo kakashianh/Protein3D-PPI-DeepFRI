@@ -4,4 +4,6 @@ biopython>=1.84,<2
 pandas>=2.2,<3
 pyarrow>=15
 psycopg[binary]>=3.1,<4
+pymilvus>=2.6,<3
+milvus-lite>=2.4
 pytest>=8.0,<9

@@ -1,0 +1,18 @@
+# PPD-12 vector store (Milvus Lite). Paths are relative to the repository root.
+db_path: ingestion/data/processed/vector_db/milvus_lite.db
+collection: protein_embeddings
+dim: 1536
+metric: COSINE
+max_k: 100
+
+# Index parameters, recorded for later comparison (HNSW with COSINE).
+index_type: HNSW
+hnsw_m: 16
+ef_construction: 200
+search_ef: 64
+
+# Inputs from PPD-11 and PPD-6.
+embeddings: ingestion/data/processed/deepfri_batch/embeddings
+go_predictions: ingestion/data/processed/deepfri_batch/go_predictions
+proteins: ingestion/data/interim/proteins
+go_top_k: 10
