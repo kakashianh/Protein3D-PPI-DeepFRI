@@ -1,0 +1,18 @@
+# PPD-11 batch DeepFRI inference. Paths are relative to the repository root.
+data_root: ingestion/data
+models_dir: models/deepfri/trained_models
+output: ingestion/data/processed/deepfri_batch
+ids_file: .task/PPD-5/demo_ids_100.csv
+
+dataset_version: v1.0-demo100
+namespaces: [MF, BP, CC]
+top_k: 10
+max_length: 1500
+cmap_threshold: 10.0
+
+# Spark
+master: local[*]
+partitions: 4
+batch_size: 16
+driver_memory: 2g
+shuffle_partitions: 8

@@ -1,0 +1,33 @@
+{
+  "dataset_version": "v1.0-demo100",
+  "embeddings": 300,
+  "go_predictions": 3000,
+  "inference_version": "deepfri-gcn-cpu-0.1+599ae731",
+  "master": "local[2]",
+  "models": {
+    "DeepFRI-GCN-BP": {
+      "embedding_dim": 1536,
+      "proteins": 100
+    },
+    "DeepFRI-GCN-CC": {
+      "embedding_dim": 1536,
+      "proteins": 100
+    },
+    "DeepFRI-GCN-MF": {
+      "embedding_dim": 1536,
+      "proteins": 100
+    }
+  },
+  "partitions": 4,
+  "proteins_failed": 0,
+  "proteins_ok": 100,
+  "proteins_requested": 100,
+  "seconds_per_protein": 6.363,
+  "timings_seconds": {
+    "inference_seconds": 636.318,
+    "load_inputs_seconds": 1.073,
+    "session_seconds": 7.096,
+    "total_seconds": 644.833,
+    "write_seconds": 0.346
+  }
+}

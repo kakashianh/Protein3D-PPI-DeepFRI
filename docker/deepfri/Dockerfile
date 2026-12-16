@@ -8,7 +8,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONPATH=/opt/DeepFRI:/workspace:/workspace/processing
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git libgomp1 \
+    && apt-get install -y --no-install-recommends git libgomp1 openjdk-17-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /tmp/requirements.txt
@@ -22,6 +22,9 @@ RUN git clone https://github.com/flatironinstitute/DeepFRI.git /opt/DeepFRI \
     && rm -rf /opt/DeepFRI/.git
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+# A Windows checkout can add CRLF; the shebang needs LF.
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 WORKDIR /workspace
