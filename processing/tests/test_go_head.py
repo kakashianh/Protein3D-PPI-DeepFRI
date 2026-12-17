@@ -104,10 +104,13 @@ def test_min_positives_drops_rare_terms(tmp_path):
     assert filtered.y.shape == (len(filtered.uniprot_ids), 0)
 
 
-def test_fmax_is_one_for_perfect_scores_and_zero_for_no_labels():
+def test_fmax_is_one_for_perfect_scores_and_nan_for_no_labels():
+    # go_head.metrics re-exports evaluation.metrics.fmax (PPD-18, CAFA).
     y = np.array([[1, 0], [0, 1]])
     assert fmax(y, y.astype(np.float32))[0] == pytest.approx(1.0)
-    assert fmax(np.zeros((2, 2)), np.zeros((2, 2))) == (0.0, 0.0)
+    with pytest.warns(UserWarning, match="no protein has a positive label"):
+        value, threshold = fmax(np.zeros((2, 2)), np.zeros((2, 2)))
+    assert np.isnan(value) and np.isnan(threshold)
     with pytest.raises(ValueError, match="2D matrices"):
         fmax(np.array([1, 0]), np.array([0.9, 0.1]))
 
