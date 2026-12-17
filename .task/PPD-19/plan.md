@@ -129,3 +129,10 @@ experiments/ablation/results/contribution.md
 
 - Dùng bản ESM-2 nào (8M, 35M, 650M)?
 - Có thêm cấu hình "structure + sequence" không có PPI không?
+
+## 10. Ghi chú dùng module metric PPD-18
+
+- Dùng `from evaluation import evaluate, load_labels, load_predictions` hoặc CLI `python -m evaluation --pred <file hoặc thư mục> --split test --out results/metrics.csv --markdown-out results/metrics.md --aupr-mode micro`.
+- Chọn checkpoint và siêu tham số chỉ dùng val (early stopping theo `evaluation.metrics.fmax`); không dùng test.
+- Fmax lúc chọn checkpoint chỉ tính trên tập GO term của model (giống `go_head`, ≥3 dương train). Báo cáo cuối dùng `python -m evaluation` trên mọi GO term của split để mọi cấu hình so sánh công bằng. Ghi rõ hai số này khác nhau.
+- Ví dụ cách gọi cho từng namespace: `python -m evaluation --pred processed/<model>_predictions --namespaces MF --split test ...`.

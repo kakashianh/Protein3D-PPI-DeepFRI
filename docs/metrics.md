@@ -34,7 +34,7 @@ Với mỗi ngưỡng `t`:
 - Input phải là ma trận 2D cùng kích thước; điểm phải hữu hạn.
 - Chưa áp dụng lan truyền ontology (true path rule). Nhãn dùng dòng `is_negative=False`.
 - Bảng `splits` phải có giá trị `train`/`val`/`test`; một protein nằm ở 2 split hoặc trùng `model_version` trong cùng một lần tính sẽ báo lỗi.
-- Lưu ý: `go_head/metrics.py` (PPD-13) dùng cách tính cũ: protein không dự đoán gì tính precision = 0 (không chia cho `m(t)`), nên số Fmax có thể khác nhẹ ở ngưỡng cao.
+- `go_head/metrics.py` (PPD-13) chỉ re-export `evaluation.metrics.fmax` từ PPD-18, nên chọn checkpoint dùng cùng công thức CAFA. Khác biệt còn lại: lúc train, ma trận val của `go_head` chỉ có các term có ≥3 dương trong train; `python -m evaluation` dùng mọi term có nhãn trong split. Vì vậy số val Fmax lúc chọn checkpoint (vd MF 0,9) cao hơn số PPD-18 trên cùng split (vd MF 0,3).
 
 ## Ví dụ tính tay
 

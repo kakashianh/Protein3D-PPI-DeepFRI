@@ -178,3 +178,29 @@ Lệnh: `cd processing && python -m go_head train` rồi `python -m go_head pred
 - Đầu ra: `models/go_head/{namespace}/checkpoint.pt`, `metrics.json`, `label_encoder.json`; log `ingestion/data/processed/go_head/{namespace}/grid_results.csv`, `train_seed{0,1,2}.csv`, `metrics.json`; dự đoán `ingestion/data/processed/go_head_predictions/{namespace}/predictions.parquet` (1.700/1.500/2.000 dòng) và `top_terms.csv`.
 - Lưu ý môi trường: `pip install --index-url https://download.pytorch.org/whl/cpu torch` lần đầu lấy torch 2.15.0+cpu nhưng bị lỗi nạp `shm.dll` (thiếu DLL phụ thuộc trên Windows này); hạ về `torch==2.5.1` thì chạy được. Requirements ghi `torch>=2.2,<3`; nên cài bản 2.5.1+cpu trước khi chạy train.
 - Test: `processing/tests/test_go_head.py` 12 test, pass.
+
+## 11. Cập nhật sau PPD-18: dùng module evaluation chọn checkpoint
+
+- `processing/go_head/metrics.py` giờ chỉ re-export `evaluation.metrics.fmax` (PPD-18). Early stopping, chọn cấu hình grid và chọn seed đều dùng Fmax chuẩn CAFA (precision trung bình trên protein có ít nhất một dự đoán ở ngưỡng `t`, `m(t)`).
+- Chạy lại `python -m go_head train` (17,61 giây; MF 4,51, BP 7,13, CC 5,50) và `predict` (0,49 giây) trên cùng dữ liệu, cùng seed 0/1/2:
+
+| Namespace | Term | Cấu hình tốt nhất (hidden, dropout, lr) | Val Fmax lúc chọn (mean ± std) | Seed tốt (epoch) | So với PPD-13 gốc |
+| --- | --- | --- | --- | --- | --- |
+| MF | 17 | 256, 0.2, 1e-3 | 0,9091 ± 0,0000 | 0 (8) | Không đổi |
+| BP | 15 | 256, 0.2, 1e-3 | 0,3413 ± 0,0112 | 1 (8) | Đổi cấu hình (trước 512, 0.5, 1e-3); tăng 0,3181 → 0,3413 |
+| CC | 20 | 256, 0.2, 5e-4 | 0,5900 ± 0,0306 | 0 (38) | Cùng cấu hình; tăng 0,5332 → 0,5900 |
+
+- Đánh giá lại bằng `python -m evaluation` (mọi GO term của split, AUPR micro):
+
+| Split | Namespace | Fmax | AUPR | Smin |
+| --- | --- | --- | --- | --- |
+| test | MF | 0,4888 | 0,3419 | 0,6722 |
+| test | BP | 0,1463 | 0,0768 | 1,0000 |
+| test | CC | 0,3424 | 0,2615 | 0,9940 |
+| val | MF | 0,3221 | 0,2324 | 0,8458 |
+| val | BP | 0,1671 | 0,0999 | 0,9908 |
+| val | CC | 0,5321 | 0,3034 | 0,7889 |
+
+- Khác biệt với số trước (PR #18): test/val MF và CC không đổi; BP đổi nhẹ vì checkpoint BP là seed 1 của cấu hình mới (AUPR test 0,0774 → 0,0768; val AUPR 0,0921 → 0,0999, Smin 1,0000 → 0,9908, Fmax giữ nguyên).
+- Khác biệt giữa hai loại Fmax: Fmax lúc chọn checkpoint chỉ tính trên term của head (≥3 dương train: MF 17, BP 15, CC 20 term), còn PPD-18 tính trên mọi term có nhãn trong split (MF 36/46, BP 57/102, CC 32/42 term). Vì vậy val Fmax lúc chọn (vd MF 0,9091) cao hơn val Fmax của PPD-18 (MF 0,3221). Muốn so sánh công bằng giữa các model phải dùng `python -m evaluation` trên cùng term.
+- Test: `processing/tests/test_go_head.py` + `test_evaluation.py` 21 test, pass. `results/metrics.csv`, `results/metrics.md` đã cập nhật.

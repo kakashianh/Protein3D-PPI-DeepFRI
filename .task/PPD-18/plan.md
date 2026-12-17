@@ -135,3 +135,9 @@ evaluate(pred_df, label_df, namespace, split="test") -> dict
 - Lưu ý: Fmax ở đây dùng toàn bộ GO term có nhãn trong split, khác PPD-13 (PPD-13 chỉ dùng term có ≥3 dương trong train), nên val Fmax không trùng số PPD-13 (MF 0,322 so với 0,909). BP rất thấp (Fmax 0,146, AUPR 0,077) vì mô hình gần như dự đoán ngẫu nhiên trên BP, giống nhận xét ở PPD-13. Kết quả test chỉ để theo dõi, không dùng chọn model.
 - Đầu ra: `results/metrics.csv`, `results/metrics.md`.
 - Chưa refactor PPD-13 dùng module này (để tối thiểu thay đổi); PPD-16/PPD-19 dùng được ngay qua `from evaluation import evaluate`.
+
+## 11. Ghi chú sau review: `go_head` dùng module này
+
+- `processing/go_head/metrics.py` đã chuyển sang re-export `evaluation.metrics.fmax`; chọn checkpoint theo val Fmax dùng cùng công thức CAFA (xem mục 11 của [PPD-13](../PPD-13/plan.md)).
+- Khác biệt với số ở mục 10 (tính trước khi đổi): test/val MF, CC giữ nguyên; BP đổi nhẹ do chọn lại checkpoint (AUPR test BP 0,0768 thay vì 0,0774; val AUPR 0,0999 thay vì 0,0921; val Smin 0,9908 thay vì 1,0000). `results/metrics.csv`, `results/metrics.md` đã ghi số mới.
+- Khác biệt giữa Fmax lúc chọn checkpoint và Fmax ở đây: lúc chọn chỉ có term của head (≥3 dương train); ở đây dùng mọi term có nhãn trong split. PPD-16/PPD-19 phải báo cáo bằng `python -m evaluation`, không dùng số val Fmax lúc train để so sánh model.
