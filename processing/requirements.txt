@@ -8,3 +8,4 @@ pymilvus>=2.6,<3
 milvus-lite>=2.4
 torch>=2.2,<3
 pytest>=8.0,<9
+scikit-learn>=1.4,<2
