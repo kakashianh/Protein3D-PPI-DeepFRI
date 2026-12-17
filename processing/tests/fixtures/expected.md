@@ -19,10 +19,12 @@ Nhãn dương:
 
 Các ngưỡng làm đổi tập dự đoán:
 
-| t | Dự đoán | Precision (P1, P2, P3) | Recall (P1, P2, P3) | TB precision | TB recall | F1 |
+Theo CAFA, precision chỉ lấy trung bình trên protein có ít nhất một term dự đoán ở ngưỡng `t` (`m(t)`); recall lấy trung bình trên cả 3 protein.
+
+| t | Dự đoán | Precision (protein có dự đoán) | Recall (P1, P2, P3) | TB precision | TB recall | F1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.9 | P1:A | 1, 0, 0 | 1/2, 0, 0 | 1/3 | 1/6 | 2/9 ≈ 0,2222 |
-| 0.8 | P1:A; P3:C | 1, 0, 1 | 1/2, 0, 1 | 2/3 | 1/2 | 4/7 ≈ 0,5714 |
+| 0.9 | P1:A | P1: 1 | 1/2, 0, 0 | 1 | 1/6 | 2/7 ≈ 0,2857 |
+| 0.8 | P1:A; P3:C | P1: 1, P3: 1 | 1/2, 0, 1 | 1 | 1/2 | 2/3 ≈ 0,6667 |
 | 0.61 | P1:A; P2:B; P3:C | 1, 1, 1 | 1/2, 1, 1 | 1 | 5/6 | 10/11 ≈ 0,9091 |
 | 0.6 | P1:A; P2:B,C; P3:C,D | 1, 1/2, 1/2 | 1/2, 1, 1 | 2/3 | 5/6 | 20/27 ≈ 0,7407 |
 | 0.5 | P1:A,C; P2:B,C,D; P3:C,D | 1/2, 1/3, 1/2 | 1/2, 1, 1 | 4/9 | 5/6 | 40/69 ≈ 0,5797 |

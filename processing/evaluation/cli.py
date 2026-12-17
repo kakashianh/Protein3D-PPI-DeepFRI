@@ -68,12 +68,14 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     namespaces = tuple(item.strip().upper() for item in args.namespaces.split(",") if item.strip())
     predictions = load_predictions(args.pred, model_version=args.model_version)
+    if "namespace" not in predictions.columns:
+        raise SystemExit("predictions need a 'namespace' column for the CLI")
     splits = pd.read_parquet(args.splits)
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     rows = []
     for namespace in namespaces:
-        subset = predictions[predictions["namespace"].str.upper() == namespace] if "namespace" in predictions.columns else predictions
+        subset = predictions[predictions["namespace"].astype(str).str.upper() == namespace]
         if subset.empty:
             continue
         labels = load_labels(args.labels, namespace)

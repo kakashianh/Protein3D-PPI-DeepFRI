@@ -10,8 +10,6 @@ from evaluation.evaluate import evaluate, load_labels, load_predictions
 from evaluation.metrics import aupr, evaluate_matrices, fmax, smin
 
 TERMS = ["A", "B", "C", "D"]
-PROTEINS = ["P1", "P2", "P3"]
-TRUE = {("P1", "A"), ("P1", "B"), ("P2", "B"), ("P3", "C")}
 SCORES = {
     ("P1", "A"): 0.9, ("P1", "B"): 0.4, ("P1", "C"): 0.5, ("P1", "D"): 0.1,
     ("P2", "A"): 0.2, ("P2", "B"): 0.7, ("P2", "C"): 0.6, ("P2", "D"): 0.5,
@@ -37,6 +35,15 @@ def test_metrics_match_hand_example():
     assert result["n_proteins"] == 3 and result["n_terms"] == 4
     assert result["fmax"] == pytest.approx(10 / 11, abs=1e-6)
     assert result["smin"] == pytest.approx(1 / 6, abs=1e-6)
+
+
+def test_fmax_precision_uses_only_proteins_with_a_prediction():
+    # At t=0.9 only P1 predicts (term A, correct): precision = 1, recall = 1/2.
+    # Averaging precision over both proteins would wrongly give F1 = 1/2.
+    y = np.array([[True, False], [False, True]])
+    s = np.array([[0.9, 0.8], [0.7, 0.1]], dtype=np.float32)
+    value, _ = fmax(y, s)
+    assert value == pytest.approx(2 / 3, abs=1e-6)
 
 
 def test_perfect_prediction_gives_fmax_aupr_one_and_smin_zero():
@@ -113,6 +120,38 @@ def test_protein_without_label_is_excluded_and_counted():
     assert result["aupr"] == pytest.approx(0.875, abs=1e-6)
     assert result["smin"] == pytest.approx(1 / 6, abs=1e-6)
     assert result["model"] == "m1"
+
+
+def test_evaluate_drops_negative_labels_and_checks_splits(tmp_path):
+    labels = pd.DataFrame(
+        [
+            {"uniprot_id": "P1", "go_id": "A", "namespace": "MF", "is_negative": False},
+            {"uniprot_id": "P1", "go_id": "B", "namespace": "MF", "is_negative": True},
+        ]
+    )
+    pred = pd.DataFrame(
+        [
+            {"uniprot_id": "P1", "go_id": "A", "score": 0.9, "namespace": "MF"},
+            {"uniprot_id": "P1", "go_id": "B", "score": 0.1, "namespace": "MF"},
+        ]
+    )
+    result = evaluate(pred, labels, "MF", split="test", splits={"P1": "test"})
+    assert result["fmax"] == pytest.approx(1.0)
+    assert result["n_terms"] == 2
+
+    pred["model_version"] = ["m1", "m2"]
+    with pytest.raises(ValueError, match="several model_version"):
+        evaluate(pred, labels, "MF", split="test", splits={"P1": "test"})
+    with pytest.raises(ValueError, match="unknown split 'valid'"):
+        evaluate(pred, labels, "MF", split="test", splits={"P1": "valid"})
+    with pytest.raises(ValueError, match="more than one split"):
+        evaluate(
+            pred,
+            labels,
+            "MF",
+            split="test",
+            splits=pd.DataFrame({"uniprot_id": ["P1", "P1"], "split": ["train", "test"]}),
+        )
 
 
 def test_split_filter_and_missing_predictions(tmp_path):

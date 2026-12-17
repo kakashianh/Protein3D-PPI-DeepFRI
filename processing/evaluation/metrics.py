@@ -33,16 +33,13 @@ def _thresholds(step: float) -> np.ndarray:
     return np.arange(0.0, 1.0 + step / 2.0, step)
 
 
-def _empty() -> tuple[np.ndarray, np.ndarray]:
-    return np.zeros((0, 0), dtype=bool), np.zeros((0, 0), dtype=np.float32)
-
-
 def fmax(y_true, y_score, step: float = 0.01) -> tuple[float, float]:
-    """Return ``(fmax, best_threshold)``.
+    """Return ``(fmax, best_threshold)`` using the CAFA definition.
 
-    Precision and recall are averaged over proteins with at least one true
-    label. A protein with no predicted term above the threshold counts as
-    precision 0 and recall 0.
+    Precision is averaged over the proteins with at least one predicted term
+    at the threshold (``m(t)`` in CAFA). Recall is averaged over all proteins
+    with at least one true label (``n``). Thresholds with no prediction
+    anywhere give no score.
     """
 
     true, score = _prepare(y_true, y_score)
@@ -54,12 +51,14 @@ def fmax(y_true, y_score, step: float = 0.01) -> tuple[float, float]:
     best_threshold = 0.0
     for threshold in _thresholds(step):
         predicted = score >= threshold
+        has_pred = predicted.any(axis=1)
+        if not has_pred.any():
+            continue
         tp = (predicted & true).sum(axis=1).astype(np.float64)
         fp = (predicted & ~true).sum(axis=1).astype(np.float64)
         fn = (~predicted & true).sum(axis=1).astype(np.float64)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            precision = np.where(tp + fp > 0, tp / (tp + fp), 0.0)
-            recall = np.where(tp + fn > 0, tp / (tp + fn), 0.0)
+        precision = tp[has_pred] / (tp + fp)[has_pred]
+        recall = tp / (tp + fn)
         mean_precision = float(precision.mean())
         mean_recall = float(recall.mean())
         if mean_precision + mean_recall == 0:

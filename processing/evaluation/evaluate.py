@@ -54,14 +54,21 @@ def load_predictions(path: Path, model_version: str | None = None) -> pd.DataFra
 
 def _split_proteins(splits: pd.DataFrame | dict) -> dict[str, set[str]]:
     if isinstance(splits, dict):
-        mapping = splits
+        mapping = splits.items()
     else:
         if not {"uniprot_id", "split"}.issubset(splits.columns):
             raise ValueError("splits must have 'uniprot_id' and 'split' columns")
-        mapping = dict(zip(splits["uniprot_id"].astype(str), splits["split"].astype(str)))
+        mapping = zip(splits["uniprot_id"], splits["split"])
     result: dict[str, set[str]] = {}
-    for uniprot_id, split in mapping.items():
-        result.setdefault(str(split), set()).add(str(uniprot_id))
+    seen: dict[str, str] = {}
+    for uniprot_id, split in mapping:
+        uniprot_id, split = str(uniprot_id), str(split)
+        if split not in SPLITS:
+            raise ValueError(f"unknown split {split!r}; expected one of {SPLITS}")
+        other = seen.setdefault(uniprot_id, split)
+        if other != split:
+            raise ValueError(f"protein {uniprot_id} is in more than one split")
+        result.setdefault(split, set()).add(uniprot_id)
     return result
 
 
@@ -99,14 +106,13 @@ def evaluate(
     label = label_df
     if "namespace" in label.columns:
         label = label[label["namespace"].astype(str).str.upper() == namespace]
-        label = label[["uniprot_id", "go_id"]]
     if "is_negative" in label.columns:
         label = label[~label["is_negative"].eq(True)]
+    label = label[["uniprot_id", "go_id"]]
 
     if splits is not None:
         proteins = sorted(_split_proteins(splits).get(split, set()))
-        missing = proteins and not set(proteins).issubset(set(pred["uniprot_id"].astype(str)))
-        if missing:
+        if proteins and not set(proteins).issubset(set(pred["uniprot_id"].astype(str))):
             raise ValueError(f"{namespace}/{split}: split proteins without predictions")
         pred = pred[pred["uniprot_id"].astype(str).isin(proteins)]
     else:
@@ -138,9 +144,11 @@ def evaluate(
 
     metrics = evaluate_matrices(y_true, y_score, step=step, aupr_mode=aupr_mode)
     labelled = int(y_true.any(axis=1).sum()) if n_proteins else 0
-    models = pred["model_version"].dropna().unique() if "model_version" in pred.columns else []
+    models = list(pred["model_version"].dropna().unique()) if "model_version" in pred.columns else []
+    if len(models) > 1:
+        raise ValueError(f"{namespace}/{split}: several model_version values, pass one")
     return {
-        "model": str(models[0]) if len(models) else "unknown",
+        "model": str(models[0]) if models else "unknown",
         "namespace": namespace,
         "split": split,
         "fmax": metrics["fmax"],

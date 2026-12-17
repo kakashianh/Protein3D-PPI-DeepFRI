@@ -9,9 +9,9 @@ Ký hiệu: `n` là số protein trong split có ít nhất một nhãn dương.
 
 Với mỗi ngưỡng `t` từ 0 đến 1, bước 0,01:
 
-- `precision(t)` = trung bình theo protein của `|P_i(t) ∩ T_i| / |P_i(t)|`, protein không đoán gì thì precision = 0.
-- `recall(t)` = trung bình theo protein của `|P_i(t) ∩ T_i| / |T_i|`.
-- `Fmax = max_t 2 * precision(t) * recall(t) / (precision(t) + recall(t))`.
+- `precision(t)` = trung bình trên các protein có ít nhất một term dự đoán ở ngưỡng `t` (`m(t)` theo CAFA) của `|P_i(t) ∩ T_i| / |P_i(t)|`.
+- `recall(t)` = trung bình trên `n` protein có nhãn của `|P_i(t) ∩ T_i| / |T_i|`; protein không đoán gì có recall = 0.
+- `Fmax = max_t 2 * precision(t) * recall(t) / (precision(t) + recall(t))`. Ngưỡng không có dự đoán nào thì bỏ qua.
 
 Nếu có nhiều `t` cho cùng Fmax, lấy `t` nhỏ nhất (do quét tăng dần, chỉ cập nhật khi `f1 > best`).
 
@@ -24,7 +24,7 @@ Nếu có nhiều `t` cho cùng Fmax, lấy `t` nhỏ nhất (do quét tăng d�
 
 Với mỗi ngưỡng `t`:
 
-- `ru(t) = (1/n) * Σ_i |T_i \ P_i(t)| / |T_i|` (recall không đủ / uncovered).
+- `ru(t) = (1/n) * Σ_i |T_i \ P_i(t)| / |T_i| = 1 - recall(t)` (recall không đủ / uncovered).
 - `mi(t) = (1/n) * Σ_i |P_i(t) \ T_i|` (misinformation).
 - `Smin = min_t sqrt(ru(t)^2 + mi(t)^2)`.
 
@@ -33,6 +33,8 @@ Với mỗi ngưỡng `t`:
 - Không có protein có nhãn (hoặc không có term): trả `nan`, phát `warnings.warn`, không crash.
 - Input phải là ma trận 2D cùng kích thước; điểm phải hữu hạn.
 - Chưa áp dụng lan truyền ontology (true path rule). Nhãn dùng dòng `is_negative=False`.
+- Bảng `splits` phải có giá trị `train`/`val`/`test`; một protein nằm ở 2 split hoặc trùng `model_version` trong cùng một lần tính sẽ báo lỗi.
+- Lưu ý: `go_head/metrics.py` (PPD-13) dùng cách tính cũ: protein không dự đoán gì tính precision = 0 (không chia cho `m(t)`), nên số Fmax có thể khác nhẹ ở ngưỡng cao.
 
 ## Ví dụ tính tay
 

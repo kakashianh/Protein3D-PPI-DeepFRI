@@ -113,9 +113,11 @@ evaluate(pred_df, label_df, namespace, split="test") -> dict
 ## 10. Kết quả thực hiện (PPD-18)
 
 - Code: `processing/evaluation/` gồm `metrics.py` (`fmax`, `aupr`, `smin`, `evaluate_matrices`, mã metric `ppd18-1.0`), `evaluate.py` (`load_labels`, `load_predictions`, `evaluate`), `cli.py`, `__main__.py`.
-- Tài liệu: `docs/metrics.md`; ví dụ tính tay: `processing/tests/fixtures/expected.md`; test: `processing/tests/test_evaluation.py` (7 test, pass).
+- Tài liệu: `docs/metrics.md`; ví dụ tính tay: `processing/tests/fixtures/expected.md`; test: `processing/tests/test_evaluation.py` (9 test, pass).
 - Chọn mặc định: AUPR **micro** (trải phẳng protein × term); không lan truyền ontology (true path rule). Protein không có nhãn dương bị loại khỏi cả ba metric và đếm ở `n_proteins_no_label`.
 - Ghi chú ngưỡng: `fmax`/`smin` trả ngưỡng nhỏ nhất trên lưới 0,01 đạt giá trị tốt nhất.
+- Theo đúng CAFA: precision của Fmax lấy trung bình trên các protein có ít nhất một term dự đoán ở ngưỡng `t` (`m(t)`); recall lấy trung bình trên `n` protein có nhãn. Ngưỡng không có dự đoán nào bị bỏ qua. Smin: `ru = 1 - recall`, `mi` là trung bình số term dự đoán sai mỗi protein.
+- Kiểm tra split: `splits` phải là train/val/test, báo lỗi nếu một protein ở 2 split hoặc có nhiều `model_version` trong cùng lần tính. Nhãn âm (`is_negative=True`) bị loại ngay cả khi truyền bảng nhãn gốc vào `evaluate`.
 - Thêm `scikit-learn>=1.4,<2` vào `processing/requirements.txt` (bản cài: 1.10.0).
 - Lệnh chạy: `cd processing && python -m evaluation --pred ../ingestion/data/processed/go_head_predictions --split test --out ../results/metrics.csv --markdown-out ../results/metrics.md` (thêm `--split val` cho val).
 - Kết quả trên dự đoán `go_head-mlp-0.1` (PPD-13), AUPR micro:
@@ -129,7 +131,7 @@ evaluate(pred_df, label_df, namespace, split="test") -> dict
 | val | BP | 0,1671 | 0,00 | 0,0921 | 1,0000 | 0,53 | 10 | 0 | 102 |
 | val | CC | 0,5321 | 0,51 | 0,3034 | 0,7889 | 0,51 | 10 | 0 | 42 |
 
-- AUPR macro trên test: MF 0,4241; BP 0,0820; CC 0,3831.
+- AUPR macro trên test: MF 0,4241; BP 0,0820; CC 0,3831. Số liệu không đổi sau khi sửa Fmax sang đúng CAFA (`m(t)`).
 - Lưu ý: Fmax ở đây dùng toàn bộ GO term có nhãn trong split, khác PPD-13 (PPD-13 chỉ dùng term có ≥3 dương trong train), nên val Fmax không trùng số PPD-13 (MF 0,322 so với 0,909). BP rất thấp (Fmax 0,146, AUPR 0,077) vì mô hình gần như dự đoán ngẫu nhiên trên BP, giống nhận xét ở PPD-13. Kết quả test chỉ để theo dõi, không dùng chọn model.
 - Đầu ra: `results/metrics.csv`, `results/metrics.md`.
 - Chưa refactor PPD-13 dùng module này (để tối thiểu thay đổi); PPD-16/PPD-19 dùng được ngay qua `from evaluation import evaluate`.
