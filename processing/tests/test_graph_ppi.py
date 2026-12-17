@@ -15,7 +15,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from graph import queries  # noqa: E402
-from graph.client import server_url  # noqa: E402
+from graph.client import open_client, open_traversal, server_url  # noqa: E402
 from graph.load_ppi import clean_edges, load_ppi  # noqa: E402
 
 
@@ -66,8 +66,6 @@ def _write_dataset(root: Path) -> dict:
 
 def _drop_ids(ids: list[str]) -> None:
     from gremlin_python.process.traversal import P
-
-    from graph.client import open_traversal
 
     with open_traversal() as g:
         g.V().has("uniprot_id", P.within(*ids)).drop().iterate()
@@ -163,6 +161,11 @@ def test_neighbors_invalid_limit():
 
 def test_subgraph_two_seeds_induced(loaded):
     r, d = IDS[0], IDS[2]
+    seeds_only = queries.subgraph([r, d], hops=0)
+    assert {node["uniprot_id"] for node in seeds_only["nodes"]} == {r, d}
+    assert seeds_only["edges"] == [
+        {"protein_a": min(r, d), "protein_b": max(r, d), "score": 950}
+    ]
     result = queries.subgraph([r, d], hops=2)
     node_ids = {node["uniprot_id"] for node in result["nodes"]}
     assert node_ids == set(IDS)
@@ -183,27 +186,35 @@ def test_subgraph_two_seeds_induced(loaded):
     assert nodes_by_id[IDS[1]]["in_mvp"] is False
 
 
-def test_subgraph_missing_and_empty(loaded):
+def test_subgraph_missing_and_empty():
     assert queries.subgraph(["ZZ_NO_SUCH_PROTEIN"], hops=1) == {"nodes": [], "edges": []}
     assert queries.subgraph([], hops=1) == {"nodes": [], "edges": []}
 
 
-def test_resume_from_and_limit(tmp_path):
-    prefix = "ZZPPD14B_"
-    ids = [prefix + name for name in ("A", "B", "C")]
-    edges_dir = tmp_path / "ppi_edges"
-    proteins_dir = tmp_path / "proteins"
+def _write_simple_dataset(root: Path, ids: list[str], rows: list[tuple]) -> tuple[Path, Path]:
+    edges_dir = root / "ppi_edges"
+    proteins_dir = root / "proteins"
     edges_dir.mkdir()
     proteins_dir.mkdir()
-    pd.DataFrame(
-        [(ids[0], ids[1], 800), (ids[1], ids[2], 900), (ids[0], ids[2], 700)],
-        columns=["protein_a", "protein_b", "combined_score"],
-    ).to_parquet(edges_dir / "part-0000.parquet", index=False)
+    pd.DataFrame(rows, columns=["protein_a", "protein_b", "combined_score"]).to_parquet(
+        edges_dir / "part-0000.parquet", index=False
+    )
     pd.DataFrame([(uid, "") for uid in ids], columns=["uniprot_id", "gene_name"]).to_parquet(
         proteins_dir / "part-0000.parquet", index=False
     )
+    return edges_dir, proteins_dir
+
+
+def test_resume_from_and_limit(tmp_path):
+    ids = ["ZZPPD14B_" + name for name in ("A", "B", "C")]
+    edges_dir, proteins_dir = _write_simple_dataset(
+        tmp_path,
+        ids,
+        [(ids[0], ids[1], 800), (ids[1], ids[2], 900), (ids[0], ids[2], 700)],
+    )
     _drop_ids(ids)
     try:
+        # Clean edge order: (A,B), (A,C), (B,C).
         first = load_ppi(
             edges_path=edges_dir,
             proteins_path=proteins_dir,
@@ -213,6 +224,7 @@ def test_resume_from_and_limit(tmp_path):
             log=lambda *a, **k: None,
         )
         assert first["edges_created"] == 1
+        assert [row["uniprot_id"] for row in queries.neighbors_1(ids[0])] == [ids[1]]
         second = load_ppi(
             edges_path=edges_dir,
             proteins_path=proteins_dir,
@@ -224,6 +236,50 @@ def test_resume_from_and_limit(tmp_path):
         )
         assert second["edges_created"] == 1
         assert second["edges_skipped_existing"] == 0
-        assert queries.count_proteins() >= 3
+        assert [row["uniprot_id"] for row in queries.neighbors_1(ids[0])] == [ids[1], ids[2]]
+        assert [row["uniprot_id"] for row in queries.neighbors_1(ids[1])] == [ids[0]]
+        third = load_ppi(
+            edges_path=edges_dir,
+            proteins_path=proteins_dir,
+            mvp_path=None,
+            batch_size=10,
+            resume_from=2,
+            log=lambda *a, **k: None,
+        )
+        assert third["edges_created"] == 1
+        assert [row["uniprot_id"] for row in queries.neighbors_1(ids[1])] == [ids[2], ids[0]]
+    finally:
+        _drop_ids(ids)
+
+
+def test_loader_skips_existing_reverse_edge(tmp_path):
+    ids = ["ZZPPD14C_A", "ZZPPD14C_B"]
+    edges_dir, proteins_dir = _write_simple_dataset(tmp_path, ids, [(ids[0], ids[1], 800)])
+    _drop_ids(ids)
+    try:
+        script = (
+            "def va = g.addV('Protein').property('uniprot_id', a).property('gene_name', 'A')"
+            ".property('in_mvp', false).next(); "
+            "def vb = g.addV('Protein').property('uniprot_id', b).property('gene_name', 'B')"
+            ".property('in_mvp', false).next(); "
+            "g.V(vb).addE('INTERACTS_WITH')"
+            ".to(org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.__.V(va))"
+            ".property('score', 777).iterate(); graph.tx().commit(); 1"
+        )
+        with open_client() as client:
+            client.submit(script, {"a": ids[0], "b": ids[1]}).all().result()
+        stats = load_ppi(
+            edges_path=edges_dir,
+            proteins_path=proteins_dir,
+            mvp_path=None,
+            batch_size=10,
+            log=lambda *a, **k: None,
+        )
+        assert stats["vertices_created"] == 0
+        assert stats["edges_created"] == 0
+        assert stats["edges_skipped_existing"] == 1
+        row = queries.neighbors_1(ids[0])[0]
+        assert row["uniprot_id"] == ids[1]
+        assert row["score"] == 777
     finally:
         _drop_ids(ids)

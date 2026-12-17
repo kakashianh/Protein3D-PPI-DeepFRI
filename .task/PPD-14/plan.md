@@ -156,3 +156,11 @@ Nạp mạng PPI human (STRING, `combined_score >= 700`) vào JanusGraph. Thiế
 - Test: `processing/tests/test_graph_ppi.py` 10 test pass (`cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_graph_ppi.py -q`). Gồm loader (chuẩn hóa, bỏ self-loop/trùng, nạp lại idempotent, `--limit`, `--resume-from`) và truy vấn (protein lạ trả rỗng, `neighbors_2` bỏ gốc/lân cận trực tiếp, `subgraph` 2 seed).
 - Lưu ý: lần nạp đầu dùng nhiều CPU local và container gần chạm giới hạn 1 GiB; truy vấn bình thường ổn định.
 - Ghi chú: `neighbors_2` gom điểm theo đích ở phía server rồi lọc lân cận trực tiếp ở Python (nhanh hơn khoảng 3 lần so với lọc `P.without` trực tiếp trên đồ thị).
+
+## 11. Ghi chú sau review PR #20
+
+- `graph/queries.py`: `neighbors_1` sắp thêm theo `uniprot_id` khi cùng `score` để kết quả ổn định; `subgraph(None)` đọc thẳng toàn bộ node/cạnh (`g.V()`, `g.E()`) thay vì `P.within` với 15.987 ID; gom phần tạo danh sách cạnh vào `_rows_to_edges`.
+- `graph/load_ppi.py`: bỏ fallback chạy trực tiếp file và 2 hằng số không dùng; gọn phần tạo `vmeta`; kiểm tra cạnh đã tồn tại theo cả hai chiều (`Direction.BOTH`) để không thêm cạnh trùng nếu cạnh cũ nằm ngược chiều. Ghi rõ: cạnh đã có được bỏ qua, không cập nhật `score`.
+- `graph/client.py`: gom import Gremlin lên đầu file, bỏ biến `DEFAULT_URL` đọc biến môi trường lúc import (chỉ đọc trong `server_url()`). `graph/schema.py`: gom import `argparse` lên đầu file, bỏ dòng trống thừa.
+- Test: thêm kiểm tra `subgraph` với `hops=0`; kiểm tra kỹ `--limit` / `--resume-from` (nạp từng phần, đúng cạnh nào đã vào đồ thị); thêm ca cạnh cũ ngược chiều B→A thì loader bỏ qua cạnh A–B và không đổi `score`; bỏ tham số `loaded` không dùng ở test rỗng. `tests/test_graph_ppi.py`: 11 passed.
+- Kiểm tra lại: `python -m graph.schema` chạy lại vẫn `ENABLED`; `python -m graph.load_ppi --limit 0 --json` trả 0 cạnh tạo mới, giữ 15.987 đỉnh / 228.949 cạnh; `subgraph(None)` trả đúng 15.987 node / 228.949 cạnh trong 17,9 giây, 88 node `in_mvp`.

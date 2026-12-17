@@ -6,7 +6,11 @@ import os
 from contextlib import contextmanager
 from typing import Iterator
 
-DEFAULT_URL = os.environ.get("JANUSGRAPH_URL", "ws://127.0.0.1:8182/gremlin")
+from gremlin_python.driver.client import Client
+from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
+from gremlin_python.process.anonymous_traversal import traversal
+
+DEFAULT_URL = "ws://127.0.0.1:8182/gremlin"
 
 
 def server_url() -> str:
@@ -16,9 +20,6 @@ def server_url() -> str:
 @contextmanager
 def open_traversal(url: str | None = None) -> Iterator:
     """Yield a remote traversal source `g` and close the connection after use."""
-    from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
-    from gremlin_python.process.anonymous_traversal import traversal
-
     connection = DriverRemoteConnection(url or server_url(), "g")
     try:
         yield traversal().withRemote(connection)
@@ -29,8 +30,6 @@ def open_traversal(url: str | None = None) -> Iterator:
 @contextmanager
 def open_client(url: str | None = None) -> Iterator:
     """Yield a Gremlin `Client` for script submissions (schema, bulk load)."""
-    from gremlin_python.driver.client import Client
-
     client = Client(url or server_url(), "g")
     try:
         yield client

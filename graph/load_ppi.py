@@ -7,19 +7,15 @@ Usage (from the repository root, with the venv Python):
 
 The loader is idempotent: vertices are matched by uniprot_id through the unique
 index, and an edge is added only if the pair has no INTERACTS_WITH edge yet.
+Existing edges are skipped, their score is not changed.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
-
-if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    __package__ = "graph"
 
 import pandas as pd
 
@@ -31,8 +27,6 @@ DEFAULT_EDGES = DATA_DIR / "interim" / "ppi_edges"
 DEFAULT_PROTEINS = DATA_DIR / "interim" / "proteins"
 DEFAULT_MVP = DATA_DIR / "processed" / "residues"
 DEFAULT_BATCH_SIZE = 10000
-VERTEX_LABEL = "Protein"
-EDGE_LABEL = "INTERACTS_WITH"
 
 
 def read_ppi_edges(path: Path) -> pd.DataFrame:
@@ -96,9 +90,10 @@ edges.each { e ->
     def va = vmap[e[0]]
     def vb = vmap[e[1]]
     boolean exists = false
-    def it = va.edges(org.apache.tinkerpop.gremlin.structure.Direction.OUT, 'INTERACTS_WITH').iterator()
+    def it = va.edges(org.apache.tinkerpop.gremlin.structure.Direction.BOTH, 'INTERACTS_WITH').iterator()
     while (it.hasNext()) {
-        if (it.next().inVertex().id() == vb.id()) { exists = true; break }
+        def edge = it.next()
+        if (edge.inVertex().id() == vb.id() || edge.outVertex().id() == vb.id()) { exists = true; break }
     }
     if (exists) {
         skippedE += 1
@@ -117,12 +112,13 @@ def _batch_bindings(
 ) -> dict:
     """Pass the batch as Gremlin bindings so the Groovy script stays small."""
     vertices = sorted({uid for a, b, _ in edges for uid in (a, b)})
+    vmeta = {}
+    for uid in vertices:
+        name, in_mvp = meta.get(uid, ("", False))
+        vmeta[uid] = [name, bool(in_mvp)]
     return {
         "edges": [[a, b, int(score)] for a, b, score in edges],
-        "vmeta": {
-            uid: [meta.get(uid, ("", False))[0], bool(meta.get(uid, ("", False))[1])]
-            for uid in vertices
-        },
+        "vmeta": vmeta,
     }
 
 

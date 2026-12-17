@@ -38,6 +38,7 @@ def neighbors_1(uid: str, limit: int = 20, url: str | None = None) -> list[dict]
             .as_("v")
             .order()
             .by(__.select("e").values("score"), Order.desc)
+            .by(__.select("v").values("uniprot_id"), Order.asc)
         )
         if limit is not None:
             traversal = traversal.limit(limit)
@@ -124,7 +125,19 @@ def subgraph(
                 .toList()
             ):
                 nodes[row["uniprot_id"]] = row
-            return _subgraph_result(g, nodes)
+            edge_rows = (
+                g.E()
+                .hasLabel("INTERACTS_WITH")
+                .project("protein_a", "protein_b", "score")
+                .by(__.outV().values("uniprot_id"))
+                .by(__.inV().values("uniprot_id"))
+                .by(__.values("score"))
+                .toList()
+            )
+            return {
+                "nodes": [nodes[uid] for uid in sorted(nodes)],
+                "edges": _rows_to_edges(edge_rows),
+            }
 
         seeds = sorted({str(uid) for uid in uids})
         if not seeds:
@@ -191,12 +204,18 @@ def _subgraph_result(g, nodes: dict[str, dict]) -> dict:
             .by(__.select("e").values("score"))
             .toList()
         )
-        seen = set()
-        for row in rows:
-            a, b = sorted((row["protein_a"], row["protein_b"]))
-            if a == b or (a, b) in seen:
-                continue
-            seen.add((a, b))
-            edges.append({"protein_a": a, "protein_b": b, "score": int(row["score"])})
-    edges.sort(key=lambda e: (e["protein_a"], e["protein_b"]))
+        edges = _rows_to_edges(rows)
     return {"nodes": [nodes[uid] for uid in node_ids], "edges": edges}
+
+
+def _rows_to_edges(rows: list[dict]) -> list[dict]:
+    seen: set[tuple[str, str]] = set()
+    edges: list[dict] = []
+    for row in rows:
+        a, b = sorted((row["protein_a"], row["protein_b"]))
+        if a == b or (a, b) in seen:
+            continue
+        seen.add((a, b))
+        edges.append({"protein_a": a, "protein_b": b, "score": int(row["score"])})
+    edges.sort(key=lambda edge: (edge["protein_a"], edge["protein_b"]))
+    return edges

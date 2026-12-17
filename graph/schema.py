@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 from .client import open_client, server_url
@@ -19,8 +20,6 @@ def apply_schema(url: str | None = None) -> list[str]:
 
 
 def main() -> int:
-    import argparse
-
     parser = argparse.ArgumentParser(description="Create the PPD-14 JanusGraph schema.")
     parser.add_argument("--url", default=server_url(), help="Gremlin Server websocket URL")
     args = parser.parse_args()

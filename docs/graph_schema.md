@@ -32,8 +32,8 @@ Quy tắc khi nạp:
 
 - Cặp protein được chuẩn hóa `protein_a < protein_b`.
 - Bỏ self-loop và cặp trùng (nếu có); cặp trùng giữ score lớn nhất và được đếm trong log.
-- Mỗi cặp chỉ có một cạnh; nạp lại kiểm tra cạnh đã tồn tại nên không tạo trùng.
-- `gene_name` lấy từ PPD-6; 218 protein trong PPI không có trong bảng `proteins` nhận `gene_name = ""` và `in_mvp = false`.
+- Mỗi cặp chỉ có một cạnh; nạp lại kiểm tra cạnh đã tồn tại (cả hai chiều) nên không tạo trùng. Cạnh đã có được bỏ qua, không cập nhật `score`.
+- `gene_name` lấy từ PPD-6; 218 protein trong PPI không có trong bảng `proteins` nhận `gene_name = ""` và `in_mvp = false`. Thuộc tính đỉnh được ghi khi tạo đỉnh mới.
 
 ## Chạy
 
@@ -75,7 +75,7 @@ sub = subgraph(["P04637", "P38398"], hops=1)  # {"nodes": [...], "edges": [...]}
 
 - `neighbors_1(uid, limit)`: lân cận bậc 1, sắp theo `score` giảm dần. Protein không tồn tại trả `[]`, không báo lỗi.
 - `neighbors_2(uid, limit)`: protein ở đúng khoảng cách 2, loại protein gốc và các protein nối trực tiếp; mỗi protein một dòng, `score` là điểm cạnh cao nhất ở bước cuối. Sắp theo `score` giảm dần rồi `uniprot_id`.
-- `subgraph(uids, hops)`: đồ thị con cảm sinh quanh các protein seed (tối đa `hops` bước); trả node (`uniprot_id`, `gene_name`, `in_mvp`) và cạnh (`protein_a`, `protein_b`, `score`, với `protein_a < protein_b`). `uids=None` trả toàn bộ đồ thị để PPD-15 export. Node/cạnh được sắp xếp cố định.
+- `subgraph(uids, hops)`: đồ thị con cảm sinh quanh các protein seed (tối đa `hops` bước); trả node (`uniprot_id`, `gene_name`, `in_mvp`) và cạnh (`protein_a`, `protein_b`, `score`, với `protein_a < protein_b`). `uids=None` trả toàn bộ đồ thị để PPD-15 export (đo được 15.987 node / 228.949 cạnh trong 17,9 giây). Node/cạnh được sắp xếp cố định.
 - `count_proteins()`, `count_edges()`: đếm nhanh số đỉnh/cạnh.
 
 ## Kết quả trên dữ liệu thật
