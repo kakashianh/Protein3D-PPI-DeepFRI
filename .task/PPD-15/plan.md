@@ -115,3 +115,7 @@ graph/exports/{version}/meta.json            # số node, số cạnh, version, 
 
 - Export toàn mạng STRING hay chỉ subgraph của protein MVP?
 - Có dùng `edge_attr` làm trọng số trong GNN không?
+
+## 10. Ghi chú nhận bàn giao từ PPD-14
+
+- Export đồ thị dùng `from graph.queries import subgraph`; `subgraph(None, hops=0)` (hoặc `uids=None`) trả toàn bộ node/cạnh đã sắp xếp cố định; `subgraph(uids, hops)` trả đồ thị con cảm sinh. Node có `uniprot_id`, `gene_name`, `in_mvp`; cạnh có `protein_a < protein_b`, `score` 700–999. Xem `docs/graph_schema.md`.

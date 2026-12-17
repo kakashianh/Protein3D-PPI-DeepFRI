@@ -152,3 +152,7 @@ docker-compose.yml
 
 - Có cần lưu kết quả dự đoán từ file upload không?
 - Có giới hạn số request mỗi phút cho demo công khai không?
+
+## 10. Ghi chú nhận bàn giao từ PPD-14
+
+- Dùng `from graph.queries import neighbors_1`; `neighbors_1(uid, limit=20)` trả `[{"uniprot_id", "gene_name", "score"}]`, protein lạ trả `[]`. Có `neighbors_2(uid, limit)` cho `hops=2`. Xem `docs/graph_schema.md`; kết nối qua `JANUSGRAPH_URL`.

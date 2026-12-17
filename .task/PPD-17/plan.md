@@ -138,3 +138,7 @@ Chạy Leiden trên đồ thị PPI có trọng số. Trọng số cạnh là đ
 
 - Ngưỡng resolution cho Leiden là bao nhiêu?
 - Tiêu chí "bất thường" cần chuyên gia xác nhận?
+
+## 10. Ghi chú nhận bàn giao từ PPD-14
+
+- Dùng `graph.queries.subgraph` hoặc đọc cạnh từ JanusGraph qua Gremlin (`g.E().hasLabel('INTERACTS_WITH')`); `graph.queries` trả cạnh `protein_a`, `protein_b`, `score`. Kết nối: `JANUSGRAPH_URL` mặc định `ws://127.0.0.1:8182/gremlin`, service `docker compose --profile graph up -d janusgraph`. Xem `docs/graph_schema.md`.
