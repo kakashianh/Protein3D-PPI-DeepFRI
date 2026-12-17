@@ -46,6 +46,37 @@ services:
       - ./:/workspace
       - ./models:/models
 
+  janusgraph:
+    image: janusgraph/janusgraph:1.1.0
+    profiles: ["graph"]
+    ports:
+      - "8182:8182"
+    environment:
+      # BerkeleyDB embedded (not Cassandra): this machine has about 4 GB RAM.
+      # 768 MB heap keeps the JVM well below the container memory limit.
+      JAVA_OPTIONS: "-Xms256m -Xmx768m -XX:-AlwaysPreTouch"
+      JANUS_PROPS_TEMPLATE: berkeleyje-lucene
+      janusgraph.storage.backend: berkeleyje
+      janusgraph.storage.directory: /var/lib/janusgraph/data
+      janusgraph.index.search.backend: lucene
+      janusgraph.index.search.directory: /var/lib/janusgraph/index
+      janusgraph.cache.db-cache: "true"
+      janusgraph.cache.db-cache-size: "0.25"
+      janusgraph.cache.db-cache-time: "180000"
+      janusgraph.ids.block-size: "1000"
+      # Batch load scripts carry up to 10,000 edges (about 1 MB of Groovy).
+      gremlinserver.maxContentLength: "4194304"
+      gremlinserver.evaluationTimeout: "180000"
+    volumes:
+      - janusgraph_data:/var/lib/janusgraph
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8182'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   annotation-crawler:
     build: ./ingestion
     profiles: ["tools"]
@@ -59,3 +90,4 @@ services:
 volumes:
   pgdata:
   data_volume:
+  janusgraph_data:

@@ -1,6 +1,6 @@
 # PPD-14 — Thiết kế schema và nạp PPI vào JanusGraph
 
-**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `db`, `graph` · **Trạng thái:** To Do
+**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `db`, `graph` · **Trạng thái:** Done
 **Phụ thuộc:** [PPD-6](../PPD-6/plan.md)
 **Bàn giao cho:** [PPD-15](../PPD-15/plan.md), [PPD-17](../PPD-17/plan.md), [PPD-20](../PPD-20/plan.md)
 
@@ -57,39 +57,56 @@ Nạp mạng PPI human (STRING, `combined_score >= 700`) vào JanusGraph. Thiế
 ## 5. Các bước triển khai
 
 ### Step 1 — Dựng JanusGraph
-- [ ] Thêm service `janusgraph` (+ Cassandra nếu chọn) vào `docker-compose.yml`.
-- [ ] Cấu hình volume cho storage, không dùng `tmpfs`.
-- [ ] Viết script chờ service và kiểm tra kết nối Gremlin.
-- [ ] Kiểm tra restart container rồi truy vấn lại dữ liệu.
+- [x] Thêm service `janusgraph` (+ Cassandra nếu chọn) vào `docker-compose.yml`.
+  - Kết quả: service `janusgraph` (profile `graph`), image `janusgraph/janusgraph:1.1.0`; không thêm Cassandra.
+- [x] Cấu hình volume cho storage, không dùng `tmpfs`.
+  - Kết quả: volume `janusgraph_data` gắn vào `/var/lib/janusgraph`.
+- [x] Viết script chờ service và kiểm tra kết nối Gremlin.
+  - Kết quả: `python -m graph.wait`; kiểm tra cổng TCP rồi chạy truy vấn Gremlin đơn giản.
+- [x] Kiểm tra restart container rồi truy vấn lại dữ liệu.
+  - Kết quả: sau `docker compose restart janusgraph`, vẫn 15.987 đỉnh / 228.949 cạnh; truy vấn P04637 chạy được.
 
 ### Step 2 — Tạo schema
-- [ ] Viết `graph/schema.groovy` tạo property key, index, label.
-- [ ] Chạy schema idempotent (kiểm tra tồn tại trước khi tạo).
-- [ ] Ghi tài liệu schema vào `docs/graph_schema.md`.
-- [ ] Thêm index cho `uniprot_id` để truy vấn nhanh.
+- [x] Viết `graph/schema.groovy` tạo property key, index, label.
+- [x] Chạy schema idempotent (kiểm tra tồn tại trước khi tạo).
+  - Kết quả: `python -m graph.schema`; chạy 2 lần không đổi, index `byUniprotId` ở trạng thái `ENABLED`.
+- [x] Ghi tài liệu schema vào `docs/graph_schema.md`.
+- [x] Thêm index cho `uniprot_id` để truy vấn nhanh.
+  - Kết quả: composite index unique `byUniprotId`.
 
 ### Step 3 — Loader
-- [ ] Viết `graph/load_ppi.py` dùng Gremlin Python.
-- [ ] Nạp theo lô, có `--limit` và `--resume-from` để chạy tiếp.
-- [ ] Đánh dấu `in_mvp = true` cho protein có trong [PPD-7](../PPD-7/plan.md).
-- [ ] Log số cạnh bỏ qua do trùng hoặc self-loop.
+- [x] Viết `graph/load_ppi.py` dùng Gremlin Python.
+- [x] Nạp theo lô, có `--limit` và `--resume-from` để chạy tiếp.
+- [x] Đánh dấu `in_mvp = true` cho protein có trong [PPD-7](../PPD-7/plan.md).
+  - Kết quả: đọc bảng `residues` của PPD-7; 88/100 protein demo có mặt trong đồ thị PPI.
+- [x] Log số cạnh bỏ qua do trùng hoặc self-loop.
+  - Kết quả: nguồn có 0 self-loop, 0 cặp trùng; log cũng đếm cạnh đã có khi nạp lại.
 
 ### Step 4 — Truy vấn lân cận
-- [ ] Viết `neighbors_1(uid, limit)` trả về danh sách `uniprot_id`, `score`.
-- [ ] Viết `neighbors_2(uid, limit)` trả về lân cận bậc 2, loại trùng.
-- [ ] Viết `subgraph(uids, hops)` trả về node và cạnh cho export.
-- [ ] Đo thời gian truy vấn trên 10 protein bậc cao.
+- [x] Viết `neighbors_1(uid, limit)` trả về danh sách `uniprot_id`, `score`.
+  - Kết quả: `graph/queries.py`, trả thêm `gene_name`; protein lạ trả `[]`.
+- [x] Viết `neighbors_2(uid, limit)` trả về lân cận bậc 2, loại trùng.
+  - Kết quả: chỉ protein ở đúng khoảng cách 2, bỏ protein gốc và lân cận trực tiếp; `score` là điểm cạnh cao nhất ở bước cuối.
+- [x] Viết `subgraph(uids, hops)` trả về node và cạnh cho export.
+  - Kết quả: đồ thị con cảm sinh; `uids=None` trả toàn bộ đồ thị cho PPD-15.
+- [x] Đo thời gian truy vấn trên 10 protein bậc cao.
+  - Kết quả: `neighbors_1(limit=20)` trung bình 71,9 ms (gồm lần gọi đầu 554 ms); `neighbors_2(limit=20)` trung bình 1,30 giây, chậm nhất 1,99 giây (P04637).
 
 ### Step 5 — Kiểm tra dữ liệu
-- [ ] So sánh số đỉnh với số UniProt ID duy nhất trong nguồn.
-- [ ] So sánh số cạnh với số cạnh sau khi lọc score.
-- [ ] Nạp lại hai lần: số đỉnh và số cạnh không đổi.
-- [ ] Kiểm tra dữ liệu còn sau restart.
+- [x] So sánh số đỉnh với số UniProt ID duy nhất trong nguồn.
+  - Kết quả: 15.987 = 15.987.
+- [x] So sánh số cạnh với số cạnh sau khi lọc score.
+  - Kết quả: 228.949 = 228.949.
+- [x] Nạp lại hai lần: số đỉnh và số cạnh không đổi.
+  - Kết quả: lần 2 mất 16,6 giây, tạo 0 đỉnh, 0 cạnh, bỏ qua 228.949 cạnh đã có; số đỉnh/cạnh giữ nguyên.
+- [x] Kiểm tra dữ liệu còn sau restart.
+  - Kết quả: đạt.
 
 ### Step 6 — Kiểm thử
-- [ ] Test truy vấn với protein không tồn tại: trả rỗng, không lỗi.
-- [ ] Test `neighbors_2` không trả về chính protein gốc.
-- [ ] Test `subgraph` với 2 protein có cạnh chung.
+- [x] Test truy vấn với protein không tồn tại: trả rỗng, không lỗi.
+- [x] Test `neighbors_2` không trả về chính protein gốc.
+- [x] Test `subgraph` với 2 protein có cạnh chung.
+  - Kết quả: `processing/tests/test_graph_ppi.py` có 10 test, cả 10 pass với JanusGraph thật; test tự bỏ qua nếu server không chạy.
 
 ## 6. Kiểm thử và kiểm chứng
 
@@ -100,11 +117,12 @@ Nạp mạng PPI human (STRING, `combined_score >= 700`) vào JanusGraph. Thiế
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] Schema rõ ràng, có tài liệu.
-- [ ] Nạp đủ PPI, số node/cạnh khớp nguồn.
-- [ ] Truy vấn lân cận bậc 1 và bậc 2 hoạt động.
-- [ ] Nạp lại idempotent, dữ liệu bền sau restart.
-- [ ] Bàn giao hàm truy vấn cho [PPD-15](../PPD-15/plan.md), [PPD-17](../PPD-17/plan.md), [PPD-20](../PPD-20/plan.md).
+- [x] Schema rõ ràng, có tài liệu.
+- [x] Nạp đủ PPI, số node/cạnh khớp nguồn.
+- [x] Truy vấn lân cận bậc 1 và bậc 2 hoạt động.
+- [x] Nạp lại idempotent, dữ liệu bền sau restart.
+- [x] Bàn giao hàm truy vấn cho [PPD-15](../PPD-15/plan.md), [PPD-17](../PPD-17/plan.md), [PPD-20](../PPD-20/plan.md).
+  - Ghi chú: dùng `from graph.queries import neighbors_1, neighbors_2, subgraph`; xem `docs/graph_schema.md`.
 
 ## 8. Rủi ro và cách giảm thiểu
 
@@ -118,4 +136,23 @@ Nạp mạng PPI human (STRING, `combined_score >= 700`) vào JanusGraph. Thiế
 ## 9. Câu hỏi mở
 
 - Chọn Cassandra hay BerkeleyDB cho MVP?
+  - Chọn **BerkeleyDB JE + Lucene** nhúng trong container JanusGraph vì máy chỉ có khoảng 4 GB RAM. Heap 768 MB, `mem_limit: 1g`, volume `janusgraph_data`.
 - Có giữ toàn bộ mạng STRING hay chỉ protein trong tập MVP?
+  - Giữ **toàn bộ** mạng STRING (`ppi_edges`, 15.987 protein, 228.949 cạnh). Protein thuộc PPD-7 được đánh dấu `in_mvp = true` (88 protein) để lọc khi cần.
+
+## 10. Kết quả thực hiện (PPD-14)
+
+- Code: `graph/__init__.py`, `graph/client.py`, `graph/schema.groovy`, `graph/schema.py`, `graph/load_ppi.py`, `graph/queries.py`, `graph/wait.py`.
+- Hạ tầng: service `janusgraph` trong `docker-compose.yml` (profile `graph`), volume `janusgraph_data`, `config/janusgraph.properties` (file mẫu), tài liệu `docs/graph_schema.md`.
+- Thêm `gremlinpython==3.7.3` vào `processing/requirements.txt`.
+- Backend: BerkeleyDB JE + Lucene, image `janusgraph/janusgraph:1.1.0`, heap `-Xms256m -Xmx768m`, container giới hạn 1 GiB, dữ liệu ở volume. `gremlinserver.maxContentLength=4194304`, `evaluationTimeout=180000` để gửi lô 10.000 cạnh.
+- Schema: vertex `Protein` (`uniprot_id`, `gene_name`, `in_mvp`), edge `INTERACTS_WITH` (`score`), composite index unique `byUniprotId` (`ENABLED`). `python -m graph.schema` chạy lại an toàn.
+- Nạp lần đầu: 228.949 cạnh nguồn, 0 self-loop, 0 trùng; 23 lô 10.000 cạnh; tạo 15.987 đỉnh, 228.949 cạnh trong **107,3 giây**. Đỉnh/cạnh khớp nguồn. 218 protein trong PPI không có trong bảng `proteins` nhận `gene_name=""`; 88 protein có `in_mvp=true`.
+- Nạp lại: **16,6 giây**, 0 đỉnh/cạnh mới, bỏ qua 228.949 cạnh đã có; số đỉnh/cạnh không đổi.
+- Restart: `docker compose restart janusgraph` giữ nguyên 15.987 đỉnh / 228.949 cạnh; `neighbors_1("P04637", 3)` trả BRCA1, HDAC1, UBE3A (score 999).
+- Truy vấn trên 10 protein bậc cao (P04637, P62979, P00533, P62987, P35222, P31749, P62805, Q71DI3, P60709, P35544):
+  - `neighbors_1(limit=20)`: trung bình 71,9 ms, chậm nhất 554 ms ở lần gọi đầu (các lần sau 15–23 ms).
+  - `neighbors_2(limit=20)`: trung bình 1,30 giây, chậm nhất 1,99 giây.
+- Test: `processing/tests/test_graph_ppi.py` 10 test pass (`cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_graph_ppi.py -q`). Gồm loader (chuẩn hóa, bỏ self-loop/trùng, nạp lại idempotent, `--limit`, `--resume-from`) và truy vấn (protein lạ trả rỗng, `neighbors_2` bỏ gốc/lân cận trực tiếp, `subgraph` 2 seed).
+- Lưu ý: lần nạp đầu dùng nhiều CPU local và container gần chạm giới hạn 1 GiB; truy vấn bình thường ổn định.
+- Ghi chú: `neighbors_2` gom điểm theo đích ở phía server rồi lọc lân cận trực tiếp ở Python (nhanh hơn khoảng 3 lần so với lọc `P.without` trực tiếp trên đồ thị).
