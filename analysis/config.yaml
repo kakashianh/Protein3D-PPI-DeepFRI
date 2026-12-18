@@ -1,0 +1,18 @@
+# PPD-17 Leiden clustering. Paths are relative to the repository root.
+graph_root: graph/exports
+version: v1.0-demo100
+namespace: MF
+alpha: 0.5
+resolution: 1.0
+seed: 0
+n_runs: 10
+alphas: [0.0, 0.5, 1.0]
+min_cluster_size: 3
+
+proteins: ingestion/data/interim/proteins
+labels: ingestion/data/processed/splits/go_annotations_filtered.parquet
+orphanet: ingestion/data/interim/disease/en_product6.xml
+mim2gene: ingestion/data/interim/disease/mim2gene.txt
+output_dir: ingestion/data/processed/clusters
+results_dir: results
+docs_dir: docs

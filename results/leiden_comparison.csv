@@ -1,0 +1,7 @@
+method,alpha,resolution,n_runs,seed,n_clusters,largest_cluster,n_small_clusters,modularity
+leiden,0.0,1.0,10,0,75,6,72,0.579585
+louvain,0.0,1.0,1,0,75,6,72,0.579585
+leiden,0.5,1.0,10,0,75,6,72,0.579585
+louvain,0.5,1.0,1,0,75,6,72,0.579585
+leiden,1.0,1.0,10,0,75,6,72,0.579585
+louvain,1.0,1.0,1,0,75,6,72,0.579585
