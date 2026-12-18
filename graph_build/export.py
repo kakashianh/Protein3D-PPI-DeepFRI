@@ -37,7 +37,16 @@ def _read_parquet(path: Path, columns: list[str] | None = None) -> pd.DataFrame:
         files = sorted(path.rglob("*.parquet"))
         if not files:
             raise FileNotFoundError(f"no parquet file in {path}")
-        frames = [pq.ParquetFile(file).read(columns=columns).to_pandas() for file in files]
+        frames = []
+        for file in files:
+            frame = pq.ParquetFile(file).read(columns=columns).to_pandas()
+            # Partition folders such as `model_name=DeepFRI-GCN-MF` hold no column of their own.
+            for part in file.parent.parts:
+                if "=" in part:
+                    key, value = part.split("=", 1)
+                    if key not in frame.columns and (columns is None or key in columns):
+                        frame[key] = value
+            frames.append(frame)
         return pd.concat(frames, ignore_index=True)
     return pq.read_table(path, columns=columns).to_pandas()
 
@@ -58,9 +67,10 @@ def load_embeddings(path: Path, namespace: str = "MF") -> tuple[dict[str, np.nda
     """Return `{uniprot_id: float32 vector}` and version info for one namespace."""
     namespace = check_namespace(namespace)
     frame = _read_parquet(path)
-    if "model_name" in frame.columns:
-        suffix = frame["model_name"].astype(str).str.rsplit("-", n=1).str[-1].str.upper()
-        frame = frame[suffix == namespace]
+    if "model_name" not in frame.columns:
+        raise ValueError(f"embedding table {path} has no model_name column")
+    suffix = frame["model_name"].astype(str).str.rsplit("-", n=1).str[-1].str.upper()
+    frame = frame[suffix == namespace]
     if frame.empty:
         raise ValueError(f"no embedding found for namespace {namespace}")
     frame = frame.sort_values("uniprot_id")
@@ -178,6 +188,10 @@ def build_data(
             kept_edges.append((index[a], index[b], score))
         else:
             dropped_edges += 1
+    if len(kept) + len(dropped_nodes) != len(node_map):
+        raise ValueError("node count does not match the source graph")
+    if len(kept_edges) + dropped_edges + self_loops + duplicates != source_edges:
+        raise ValueError("edge count does not match the source graph")
 
     directed: list[tuple[int, int, float]] = []
     for i, j, score in kept_edges:
@@ -186,7 +200,9 @@ def build_data(
         directed.append((j, i, weight))
     directed.sort(key=lambda item: (item[0], item[1]))
     if directed:
-        edge_index = torch.tensor([[item[0] for item in directed], [item[1] for item in directed]], dtype=torch.int64)
+        sources = [item[0] for item in directed]
+        targets = [item[1] for item in directed]
+        edge_index = torch.tensor([sources, targets], dtype=torch.int64)
         edge_attr = torch.tensor([[item[2]] for item in directed], dtype=torch.float32)
     else:
         edge_index = torch.empty((2, 0), dtype=torch.int64)
@@ -288,17 +304,20 @@ def validate_data(data: Data, stats: Mapping) -> None:
         raise ValueError("y must be float32 with one row per node")
     if data.y.shape[1] != int(stats["term_count"]):
         raise ValueError("y has the wrong number of GO terms")
+    if not torch.isfinite(data.y).all() or ((data.y != 0) & (data.y != 1)).any():
+        raise ValueError("y must contain only 0 and 1")
 
     if e:
         src, dst = data.edge_index
         if int(src.min()) < 0 or int(dst.min()) < 0 or int(src.max()) >= n or int(dst.max()) >= n:
             raise ValueError("edge_index has an out-of-range node index")
         pairs = list(zip(src.tolist(), dst.tolist()))
+        pair_set = set(pairs)
         if any(a == b for a, b in pairs):
             raise ValueError("edge_index has a self-loop")
-        if len(set(pairs)) != len(pairs):
+        if len(pair_set) != len(pairs):
             raise ValueError("edge_index has duplicate directed edges")
-        if any((b, a) not in set(pairs) for a, b in pairs):
+        if any((b, a) not in pair_set for a, b in pairs):
             raise ValueError("edge_index is not symmetric")
         if pairs != sorted(pairs):
             raise ValueError("edge_index is not sorted by (src, dst)")
@@ -362,7 +381,7 @@ def export_graph(
         "embedding_dim": stats["embedding_dim"],
         "embedding_info": embedding_info,
         "source_node_count": stats["source_node_count"],
-        "source_edge_count": len(graph["edges"]),
+        "source_edge_count": stats["source_edge_count"],
         "node_count": stats["node_count"],
         "undirected_edge_count": stats["undirected_edge_count"],
         "directed_edge_count": stats["directed_edge_count"],
@@ -391,7 +410,7 @@ def export_graph(
         "undirected_edge_count": stats["undirected_edge_count"],
         "directed_edge_count": stats["directed_edge_count"],
         "source_node_count": stats["source_node_count"],
-        "source_edge_count": len(graph["edges"]),
+        "source_edge_count": stats["source_edge_count"],
         "dropped_node_count": stats["dropped_node_count"],
         "dropped_edge_count": stats["dropped_edge_count"],
         "isolated_node_count": stats["isolated_node_count"],

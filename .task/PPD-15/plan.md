@@ -120,7 +120,7 @@ graph/exports/{version}/meta.json            # số node, số cạnh, version, 
 
 - Export đồ thị dùng `from graph.queries import subgraph`; `subgraph(None, hops=0)` (hoặc `uids=None`) trả toàn bộ node/cạnh đã sắp xếp cố định; `subgraph(uids, hops)` trả đồ thị con cảm sinh. Node có `uniprot_id`, `gene_name`, `in_mvp`; cạnh có `protein_a < protein_b`, `score` 700–999. Xem `docs/graph_schema.md`.
 
-## 10. Kết quả triển khai
+## 11. Kết quả triển khai
 
 - Nhánh `feat/PPD-15-graph-export` từ `main` (đã có PPD-14).
 - Code: `graph_build/__init__.py`, `graph_build/export.py` (`load_embeddings`, `load_splits`, `load_labels`, `normalize_score`, `build_data`, `validate_data`, `export_graph`, CLI `python -m graph_build.export`).
@@ -155,9 +155,21 @@ Trả lời câu hỏi mở:
 - Export theo quy tắc mục 4.3: chỉ giữ node có embedding, nên đồ thị demo còn 88 node và 17 cạnh (rất thưa). Khi có embedding cho nhiều protein hơn thì export sẽ dày hơn.
 - Chọn embedding theo `--namespace` (MF, BP, CC); mỗi lần export ghi vào một version riêng (ví dụ `v1.0-demo100-MF`, `v1.0-demo100-BP`, `v1.0-demo100-CC`). `edge_attr` đã có sẵn để PPD-16 thử dùng làm trọng số.
 
-## 11. Ghi chú bàn giao cho PPD-16, PPD-17, PPD-19
+## 12. Ghi chú bàn giao cho PPD-16, PPD-17, PPD-19
 
 - Đọc dữ liệu: `data = torch.load("graph/exports/{version}/ppi_graph.pt", weights_only=False)`; mapping node: `node_index.parquet` (`uniprot_id`, `node_idx`, `split`, `in_mvp`); metadata + `go_terms`: `meta.json`.
 - Chạy lại export khi đổi dữ liệu: xem `docs/update_graph.md`; export MF mất khoảng 14–23 giây, trong đó gần hết là truy vấn JanusGraph.
 - `edge_index` đã có cả hai chiều, sắp theo `(src, dst)`, không self-loop, không trùng; `edge_attr` = `(score - 700) / 299` trong `[0, 1]`.
 - `y` có nhãn GO dương của namespace đã export; hiện dữ liệu demo chỉ có embedding cho 88 protein nên đồ thị export rất nhỏ (88 node, 17 cạnh, 69 node bậc 0). Cần nói rõ giới hạn này khi huấn luyện GNN.
+
+## 13. Review PR #21
+
+- `graph_build/export.py`:
+  - Sửa lỗi đọc embedding thật: file parquet PPD-11 không có cột `model_name` (chỉ có thư mục partition `model_name=...`); `_read_parquet` giờ đọc thêm cột từ tên thư mục partition, `load_embeddings` vẫn báo lỗi nếu bảng không có `model_name` ở cột hay thư mục.
+  - `build_data`: kiểm tra thêm số node (giữ + loại = nguồn) và số cạnh (giữ + bỏ + self-loop + trùng = nguồn) ngay sau khi lọc.
+  - `validate_data`: tạo `set(pairs)` một lần thay vì mỗi vòng lặp; kiểm tra `y` hữu hạn và chỉ chứa 0/1.
+  - `export_graph`: `meta.json` và summary dùng `stats["source_edge_count"]` thống nhất.
+  - Gọn tạo `edge_index` bằng hai list nguồn/đích.
+- Test `processing/tests/test_graph_export.py`: bỏ đoạn tạo rồi xóa `P9` thừa trong `_small_graph`; dữ liệu test embedding không có cột `model_name` giống dữ liệu thật; thêm test cạnh có đầu mút không phải node, test `validate_data` bắt `y` khác 0/1 và mask chồng lấn, test `export_graph` ghi đủ file với `subgraph` giả lập. **13 passed**.
+- Chạy lại export thật MF: đúng 88 node / 17 cạnh vô hướng (34 cạnh có hướng), 69 node bậc 0, `x` [88, 1536], `y` [88, 236], mask 70/10/8, 12,2 giây (truy vấn 11,7 giây); `embedding_info` giữ đủ `dataset_version`, `inference_version`, `structure_source`.
+- Sửa tiêu đề mục 10 trùng trong plan (kết quả thành mục 11, bàn giao thành mục 12).

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -14,9 +15,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+import graph_build.export as export  # noqa: E402
 from graph_build.export import (  # noqa: E402
     build_data,
     check_namespace,
+    export_graph,
     load_embeddings,
     load_labels,
     load_splits,
@@ -40,11 +43,7 @@ def _small_graph():
         {"protein_a": "P0", "protein_b": "P4", "score": 750},
         {"protein_a": "P5", "protein_b": "P6", "score": 700},
     ]
-    embeddings = {
-        f"P{i}": np.full(4, float(i), dtype=np.float32) for i in range(9)
-    }
-    embeddings["P9"] = None
-    embeddings.pop("P9")
+    embeddings = {f"P{i}": np.full(4, float(i), dtype=np.float32) for i in range(9)}
     splits = {f"P{i}": ("train" if i < 5 else "val" if i < 7 else "test") for i in range(8)}
     labels = {"P0": {"A"}, "P1": {"A", "B"}, "P8": {"B"}}
     return nodes, edges, embeddings, splits, labels
@@ -149,22 +148,29 @@ def test_same_input_gives_same_output():
 
 
 def test_no_embedding_raises():
-    nodes, edges, embeddings, splits, labels = _small_graph()
+    nodes, edges, embeddings, splits, _ = _small_graph()
     with pytest.raises(ValueError, match="no graph node has an embedding"):
         build_data(nodes, edges, {}, splits=splits)
 
 
 def test_non_finite_embedding_raises():
-    nodes, edges, embeddings, splits, labels = _small_graph()
+    nodes, edges, embeddings, splits, _ = _small_graph()
     embeddings["P1"] = np.array([1.0, np.nan, 0.0, 0.0], dtype=np.float32)
     with pytest.raises(ValueError, match="non-finite"):
         build_data(nodes, edges, embeddings, splits=splits)
 
 
 def test_wrong_embedding_dim_raises():
-    nodes, edges, embeddings, splits, labels = _small_graph()
+    nodes, edges, embeddings, splits, _ = _small_graph()
     embeddings["P1"] = np.ones(3, dtype=np.float32)
     with pytest.raises(ValueError, match="expected 4"):
+        build_data(nodes, edges, embeddings, splits=splits)
+
+
+def test_edge_with_unknown_endpoint_raises():
+    nodes, edges, embeddings, splits, _ = _small_graph()
+    edges.append({"protein_a": "P0", "protein_b": "UNKNOWN", "score": 800})
+    with pytest.raises(ValueError, match="not a node"):
         build_data(nodes, edges, embeddings, splits=splits)
 
 
@@ -175,6 +181,73 @@ def test_validate_catches_tampered_data():
     with pytest.raises(ValueError, match="self-loop"):
         validate_data(data, stats)
 
+    data, _, stats = build_data(
+        nodes, edges, embeddings, splits=splits, labels=labels, terms=["A", "B"]
+    )
+    data.y[0, 0] = 2.0
+    with pytest.raises(ValueError, match="only 0 and 1"):
+        validate_data(data, stats)
+
+    data, _, stats = build_data(nodes, edges, embeddings, splits=splits)
+    data.val_mask = data.train_mask.clone()
+    with pytest.raises(ValueError, match="overlap"):
+        validate_data(data, stats)
+
+
+def test_export_graph_writes_files(tmp_path, monkeypatch):
+    nodes, edges, embeddings, splits, labels = _small_graph()
+    embeddings_dir = tmp_path / "embeddings" / "model_name=DeepFRI-GCN-MF"
+    embeddings_dir.mkdir(parents=True)
+    frame = pd.DataFrame(
+        {
+            "uniprot_id": list(embeddings),
+            "embedding": [embeddings[uid].tolist() for uid in embeddings],
+            "dataset_version": ["vtest"] * len(embeddings),
+            "inference_version": ["inf-test"] * len(embeddings),
+        }
+    )
+    frame.to_parquet(embeddings_dir / "part-0.parquet", index=False)
+    splits_path = tmp_path / "splits.parquet"
+    pd.DataFrame(
+        {"uniprot_id": list(splits), "split": list(splits.values())}
+    ).to_parquet(splits_path, index=False)
+    labels_path = tmp_path / "labels.parquet"
+    rows = [(uid, go_id, "MF", False) for uid, go_ids in labels.items() for go_id in go_ids]
+    pd.DataFrame(rows, columns=["uniprot_id", "go_id", "namespace", "is_negative"]).to_parquet(
+        labels_path, index=False
+    )
+    monkeypatch.setattr(export, "subgraph", lambda uids, url=None: {"nodes": nodes, "edges": edges})
+
+    summary = export_graph(
+        version="vtest",
+        namespace="MF",
+        exports_dir=tmp_path / "exports",
+        embeddings_path=tmp_path / "embeddings",
+        splits_path=splits_path,
+        labels_path=labels_path,
+    )
+    out_dir = tmp_path / "exports" / "vtest"
+    assert summary["node_count"] == 9
+    assert summary["source_edge_count"] == len(edges)
+    assert summary["directed_edge_count"] == 10
+    assert summary["term_count"] == 2
+    assert (out_dir / "missing_embeddings.txt").read_text(encoding="utf-8") == "P9\n"
+    meta = json.loads((out_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta["version"] == "vtest"
+    assert meta["namespace"] == "MF"
+    assert meta["embedding_info"]["dataset_version"] == ["vtest"]
+    assert meta["dropped_node_count"] == 1
+    assert meta["dropped_edge_count"] == 1
+    assert meta["train_count"] == 5 and meta["val_count"] == 2 and meta["test_count"] == 1
+    assert meta["go_terms"] == ["A", "B"]
+    assert meta["score_normalization"] == "(score - 700) / (999 - 700), clipped to [0, 1]"
+    data = torch.load(out_dir / "ppi_graph.pt", weights_only=False)
+    assert data.x.shape == (9, 4)
+    assert data.y.shape == (9, 2)
+    node_index = pd.read_parquet(out_dir / "node_index.parquet")
+    assert list(node_index.columns) == ["uniprot_id", "node_idx", "split", "in_mvp"]
+    assert node_index["uniprot_id"].tolist() == [f"P{i}" for i in range(9)]
+
 
 def test_loaders_read_parquet_inputs(tmp_path):
     embeddings_dir = tmp_path / "embeddings" / "model_name=DeepFRI-GCN-MF"
@@ -183,7 +256,6 @@ def test_loaders_read_parquet_inputs(tmp_path):
         {
             "uniprot_id": ["P1", "P2"],
             "embedding": [[0.1, 0.2], [0.3, 0.4]],
-            "model_name": ["DeepFRI-GCN-MF", "DeepFRI-GCN-MF"],
             "dataset_version": ["v1", "v1"],
             "inference_version": ["inf-1", "inf-1"],
         }
