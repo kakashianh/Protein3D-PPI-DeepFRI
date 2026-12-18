@@ -6,7 +6,7 @@ Tài liệu ghi tiêu chí cụm bất thường, kết quả demo và giới h�
 
 - Đồ thị: `graph/exports/v1.0-demo100-MF/` (PPD-15), 88 protein có embedding, 17 cạnh vô hướng, 69 protein bậc 0 (không có cạnh).
 - Gene name: `ingestion/data/interim/proteins/` (PPD-6), đủ gene name cho 88/88 protein.
-- Nhãn GO thật: `ingestion/data/processed/splits/go_annotations_filtered.parquet` (bỏ `is_negative = True`) dùng cho `top_go_terms`.
+- Nhãn GO thật: `ingestion/data/processed/splits/go_annotations_filtered.parquet` (bỏ `is_negative = True`, lọc theo `namespace` của export) dùng cho `top_go_terms`.
 - Gene bệnh: `ingestion/data/interim/disease/en_product6.xml` (Orphanet gene-disorder, tải từ https://www.orphadata.com/data/xml/en_product6.xml) và `mim2gene.txt` (https://www.omim.org/static/omim/data/mim2gene.txt). Hai file nằm trong `ingestion/data/` nên không commit; xem `analysis/README.md` để tải lại.
 - Chạy lại:
   ```bash
@@ -60,7 +60,7 @@ Khác với đề xuất ban đầu trong plan:
 ## Kết quả đối chiếu gene bệnh
 
 - Orphanet `en_product6.xml`: 4.271 bệnh, 4.648 gene, 8.547 liên kết gene-bệnh; 4.611 gene có MIM entry trong `mim2gene.txt`.
-- Trong 88 protein demo, map được **26 gene bệnh** theo gene symbol (0 protein thiếu gene name). `has_disease_gene = True` cho 26 protein này; các protein còn lại là `False`.
+- Trong 88 protein demo, map được **26 gene bệnh** theo gene symbol (0 protein thiếu gene name). `has_disease_gene = True` cho 26 protein này; các protein còn lại là `False`. Map chỉ khớp gene symbol chính xác, không dùng alias.
 
 ## Cụm bất thường và kiểm tra thủ công
 
