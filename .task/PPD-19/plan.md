@@ -144,3 +144,11 @@ experiments/ablation/results/contribution.md
 - Nạp: `torch.load("graph/exports/{version}/ppi_graph.pt", weights_only=False)`.
 - Dữ liệu demo: 88 node (protein có embedding trong JanusGraph), 17 cạnh vô hướng (34 cạnh có hướng), 69 node bậc 0, mask 70/10/8, `x` 1536 chiều, `y` 236 GO term MF. Chỉ có embedding cho 88 protein nên đồ thị rất thưa; nêu rõ giới hạn khi báo cáo.
 - Với BP/CC: export riêng bằng `--namespace BP` / `--namespace CC` và `--version` tương ứng.
+
+## 12. Ghi chú nhận bàn giao từ PPD-16
+
+- Predictions GNN (GraphSAGE, GAT) cho 3 namespace: `ingestion/data/processed/gnn_predictions/{model}/{namespace}/predictions.parquet` (format `uniprot_id, go_id, score, namespace, split, model_version`).
+- Checkpoint + metadata: `models/gnn/{model}/{namespace}/checkpoint.pt`, `metrics.json`, `label_encoder.json`.
+- Bảng so sánh baseline PPD-13 và GNN (module PPD-18, 8 test / 10 val protein có trong đồ thị): `results/gnn_comparison.csv`, `results/gnn_comparison.md`. Chạy lại toàn bộ: `cd processing && python -m gnn all`.
+- Kết quả demo: MF GraphSAGE test Fmax 0,5217 vs baseline 0,4871; BP 0,1794 vs 0,1763; CC thấp hơn baseline (0,3011–0,3197 vs 0,3724). Không đủ kết luận do đồ thị chỉ có 17 cạnh / 69 node bậc 0.
+- So sánh phải cùng tập protein và cùng tập GO term của split (xem `results/gnn_comparison.md`); code nằm ở `processing/gnn/`, chi tiết ở `processing/gnn/README.md`.
