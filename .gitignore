@@ -5,3 +5,6 @@ __pycache__/
 data/
 *.egg-info/
 models/
+
+# PPD-15 graph exports
+graph/exports/
