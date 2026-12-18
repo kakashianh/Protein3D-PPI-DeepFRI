@@ -142,3 +142,11 @@ Chạy Leiden trên đồ thị PPI có trọng số. Trọng số cạnh là đ
 ## 10. Ghi chú nhận bàn giao từ PPD-14
 
 - Dùng `graph.queries.subgraph` hoặc đọc cạnh từ JanusGraph qua Gremlin (`g.E().hasLabel('INTERACTS_WITH')`); `graph.queries` trả cạnh `protein_a`, `protein_b`, `score`. Kết nối: `JANUSGRAPH_URL` mặc định `ws://127.0.0.1:8182/gremlin`, service `docker compose --profile graph up -d janusgraph`. Xem `docs/graph_schema.md`.
+
+## 11. Ghi chú nhận bàn giao từ PPD-15
+
+- Export mới: `python -m graph_build.export --version v1.0-demo100 --namespace MF` (chạy từ gốc repo, dùng `ingestion/.venv`), mất khoảng 14–23 giây. Chạy lại khi PPI, embedding, splits hoặc nhãn đổi; xem `docs/update_graph.md`.
+- Đầu ra `graph/exports/{version}/`: `ppi_graph.pt` (`torch_geometric.data.Data`: `x`, `edge_index`, `edge_attr`, `y`, `train_mask`, `val_mask`, `test_mask`), `node_index.parquet` (`uniprot_id`, `node_idx`, `split`, `in_mvp`), `meta.json` (số node/cạnh, `go_terms`, version), `missing_embeddings.txt`.
+- Nạp: `torch.load("graph/exports/{version}/ppi_graph.pt", weights_only=False)`.
+- Dữ liệu demo: 88 node (protein có embedding trong JanusGraph), 17 cạnh vô hướng (34 cạnh có hướng), 69 node bậc 0, mask 70/10/8, `x` 1536 chiều, `y` 236 GO term MF. Chỉ có embedding cho 88 protein nên đồ thị rất thưa; nêu rõ giới hạn khi báo cáo.
+- Với BP/CC: export riêng bằng `--namespace BP` / `--namespace CC` và `--version` tương ứng.
