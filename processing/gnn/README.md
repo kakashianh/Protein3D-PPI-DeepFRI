@@ -19,6 +19,7 @@ Huấn luyện GraphSAGE và GAT để dự đoán đa nhãn GO từ embedding D
 - `gat`: `GATConv(D, hidden/heads, heads) -> ELU -> Dropout -> GATConv(hidden, hidden/heads, heads) -> ELU -> LayerNorm -> Dropout -> Linear(hidden, C)`.
 - Loss `BCEWithLogitsLoss` có `pos_weight = neg/pos` (chặn trên 20), Adam.
 - Train chỉ dùng `train_mask` cho loss; chọn epoch và seed theo val Fmax tính bằng `evaluation.metrics.fmax` của PPD-18 (chỉ thấy term của model). Test không dùng để chọn epoch/seed; test chỉ tính để báo cáo.
+- Đây là bài toán transductive: lượt forward dùng feature và cạnh của toàn bộ đồ thị (kể cả node test), nhưng không bao giờ dùng nhãn của val/test để tính loss hay chọn checkpoint.
 - `edge_attr` chưa dùng trong message passing (đồ thị demo quá thưa); vẫn giữ trong file export.
 
 ## Chạy

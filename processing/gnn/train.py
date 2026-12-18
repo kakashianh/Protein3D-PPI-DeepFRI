@@ -40,6 +40,24 @@ class TrainConfig:
     heads: int = HEADS
     pos_weight_cap: float = POS_WEIGHT_CAP
 
+    def __post_init__(self) -> None:
+        if self.hidden < 1:
+            raise ValueError(f"hidden must be at least 1, got {self.hidden}")
+        if self.epochs < 1:
+            raise ValueError(f"epochs must be at least 1, got {self.epochs}")
+        if self.patience < 1:
+            raise ValueError(f"patience must be at least 1, got {self.patience}")
+        if self.lr <= 0:
+            raise ValueError(f"lr must be positive, got {self.lr}")
+        if self.weight_decay < 0:
+            raise ValueError(f"weight_decay must not be negative, got {self.weight_decay}")
+        if not 0 <= self.dropout < 1:
+            raise ValueError(f"dropout must be in [0, 1), got {self.dropout}")
+        if self.heads < 1:
+            raise ValueError(f"heads must be at least 1, got {self.heads}")
+        if self.pos_weight_cap < 1:
+            raise ValueError(f"pos_weight_cap must be at least 1, got {self.pos_weight_cap}")
+
 
 def set_seed(seed: int) -> None:
     np.random.seed(seed)

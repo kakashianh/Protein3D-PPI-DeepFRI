@@ -23,6 +23,7 @@ def predict_namespace(
     predictions_dir: Path,
 ) -> dict:
     namespace = namespace.upper()
+    model_name = model_name.lower()
     model_dir = Path(models_dir) / model_name / namespace
     model, meta = load_checkpoint(model_dir / "checkpoint.pt")
     if str(meta.get("namespace", "")).upper() != namespace:
@@ -38,6 +39,8 @@ def predict_namespace(
             f"{namespace}: graph features have {data.x.shape[1]} dims, checkpoint expects {meta['dim']}"
         )
     terms = [str(term) for term in meta["terms"]]
+    if len(terms) != len(set(terms)):
+        raise ValueError(f"{namespace}: checkpoint has duplicate GO terms")
     scores = predict_scores(model, data.x, data.edge_index)
     if scores.shape != (data.num_nodes, len(terms)):
         raise ValueError(f"{namespace}: score shape {scores.shape} does not match model terms")

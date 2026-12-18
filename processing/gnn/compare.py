@@ -53,7 +53,7 @@ def compare_models(
             )
         for source_name, path in sources.items():
             if not path.is_file():
-                raise FileNotFoundError(f"missing predictions {path}")
+                raise FileNotFoundError(f"missing {source_name} predictions {path}")
             predictions = load_predictions(path)
             for split in splits:
                 result = evaluate(

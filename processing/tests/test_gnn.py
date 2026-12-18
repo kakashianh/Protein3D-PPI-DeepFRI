@@ -95,6 +95,19 @@ def test_train_loss_decreases(model_name, heads):
 def test_unknown_model_raises():
     with pytest.raises(ValueError, match="unknown model"):
         build_model("gcn", 8, 16, 4, 0.0)
+    with pytest.raises(ValueError, match="divisible"):
+        build_model("gat", 8, 15, 4, 0.0, heads=4)
+
+
+def test_train_config_validation():
+    with pytest.raises(ValueError, match="epochs"):
+        TrainConfig(epochs=0)
+    with pytest.raises(ValueError, match="patience"):
+        TrainConfig(patience=0)
+    with pytest.raises(ValueError, match="dropout"):
+        TrainConfig(dropout=1.0)
+    with pytest.raises(ValueError, match="lr"):
+        TrainConfig(lr=0.0)
 
 
 def test_checkpoint_reload_gives_same_scores(tmp_path):
@@ -189,6 +202,21 @@ def test_validate_export_catches_mask_mismatch(tmp_path):
     with pytest.raises(ValueError, match="does not match node_index"):
         validate_export(data, meta, node_index)
 
+    fresh = pd.read_parquet(directory / "node_index.parquet")
+    bad_y = _synthetic_data()
+    bad_y.y[0, 0] = 2.0
+    with pytest.raises(ValueError, match="only 0 and 1"):
+        validate_export(bad_y, meta, fresh)
+    loop = _synthetic_data()
+    loop.edge_index[1, 0] = loop.edge_index[0, 0]
+    with pytest.raises(ValueError, match="self-loop"):
+        validate_export(loop, meta, fresh)
+    duplicate = _synthetic_data()
+    dup_index = fresh.copy()
+    dup_index.loc[1, "uniprot_id"] = dup_index.loc[0, "uniprot_id"]
+    with pytest.raises(ValueError, match="duplicate uniprot_id"):
+        validate_export(duplicate, meta, dup_index)
+
 
 def test_predict_namespace_writes_evaluation_format(tmp_path):
     data = _synthetic_data()
@@ -228,6 +256,9 @@ def test_predict_namespace_writes_evaluation_format(tmp_path):
     assert set(frame["go_id"]) == set(dataset.terms)
     assert frame["score"].between(0, 1).all()
     assert set(frame["split"]) == {"train", "val", "test"}
+    saved_model, _ = load_checkpoint(tmp_path / "models" / "graphsage" / "MF" / "checkpoint.pt")
+    raw = predict_scores(saved_model, data.x, data.edge_index)
+    assert np.allclose(frame["score"].to_numpy(), raw.reshape(-1), atol=1e-6)
 
 
 def test_compare_models_with_ppd18(tmp_path):

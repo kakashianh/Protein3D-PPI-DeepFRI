@@ -211,3 +211,15 @@ Trả lời câu hỏi mở:
 - Số liệu so sánh baseline và GNN: `results/gnn_comparison.csv`, `results/gnn_comparison.md`.
 - Khi so sánh nhiều model phải dùng cùng tập protein (8 test / 10 val có trong đồ thị) và cùng tập GO term của split; không so số val Fmax lúc chọn checkpoint (chỉ trên term của model) với số đánh giá cuối (mọi term của split).
 - Nếu có embedding cho nhiều protein hơn: chạy lại export PPD-15 rồi `python -m gnn all`; giữ nguyên grid/seed để so sánh.
+
+## 14. Review PR #22
+
+- `processing/gnn/data.py`:
+  - Bỏ các trường/tham số thừa `uniprot_ids`, `all_y`, `edge_attr` khỏi `GraphDataset`/`prepare_dataset`/`load_dataset` (không dùng); giữ `all_terms` để báo cáo `n_terms_all`.
+  - `validate_export`: kiểm tra thêm `x`/`y` phải 2 chiều, `y` hữu hạn và chỉ 0/1, `edge_index` không self-loop, `node_index.uniprot_id` không trùng.
+- `processing/gnn/train.py`: thêm `__post_init__` cho `TrainConfig` để chặn `hidden`/`epochs`/`patience` < 1, `lr` ≤ 0, `weight_decay` < 0, `dropout` ngoài `[0, 1)`, `heads` < 1, `pos_weight_cap` < 1.
+- `processing/gnn/predict.py`: đổi `model_name` sang chữ thường (tránh lệch thư mục checkpoint); kiểm tra checkpoint không có GO term trùng.
+- `processing/gnn/compare.py`: thông báo lỗi thiếu file ghi rõ nguồn (baseline hoặc model nào).
+- `processing/gnn/README.md`: ghi rõ đây là bài toán transductive (forward dùng feature/cạnh toàn đồ thị kể cả node test), nhưng không dùng nhãn val/test để tính loss/chọn checkpoint.
+- Test `processing/tests/test_gnn.py`: thêm test `TrainConfig` chặn giá trị sai, test GAT `hidden` không chia hết cho `heads`, test `validate_export` bắt `y` khác 0/1, self-loop, `uniprot_id` trùng, và test điểm trong `predictions.parquet` khớp `predict_scores` của checkpoint. **13 passed**.
+- Chạy lại `python -m gnn all` sau khi dọn: 19,5 giây, `results/gnn_comparison.csv` và `.md` không đổi (kết quả giống hệt lần trước).

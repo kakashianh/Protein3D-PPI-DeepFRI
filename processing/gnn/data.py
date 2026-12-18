@@ -19,7 +19,6 @@ class GraphDataset:
     """Training arrays of one exported graph and one GO namespace."""
 
     namespace: str
-    uniprot_ids: list[str]
     x: torch.Tensor
     edge_index: torch.Tensor
     y: torch.Tensor
@@ -28,8 +27,6 @@ class GraphDataset:
     val_mask: torch.Tensor
     test_mask: torch.Tensor
     all_terms: list[str]
-    all_y: torch.Tensor
-    edge_attr: torch.Tensor
 
     @property
     def dim(self) -> int:
@@ -77,20 +74,27 @@ def validate_export(data: Data, meta: dict, node_index: pd.DataFrame) -> None:
         raise ValueError(f"unexpected node_index columns: {list(node_index.columns)}")
     if len(node_index) != n or list(node_index["node_idx"]) != list(range(n)):
         raise ValueError("node_index does not match the node count")
-    if data.x.shape != (n, int(data.x.shape[1])) or data.x.dtype != torch.float32:
+    if node_index["uniprot_id"].duplicated().any():
+        raise ValueError("node_index has duplicate uniprot_id values")
+    if data.x.ndim != 2 or tuple(data.x.shape) != (n, data.x.shape[1]) or data.x.dtype != torch.float32:
         raise ValueError("x must be a float32 matrix with one row per node")
     if not torch.isfinite(data.x).all():
         raise ValueError("x has non-finite values")
     edge_index = data.edge_index
     if edge_index.dtype != torch.int64 or edge_index.ndim != 2 or edge_index.shape[0] != 2:
         raise ValueError("edge_index must be int64 with shape [2, E]")
-    if edge_index.shape[1] and (int(edge_index.min()) < 0 or int(edge_index.max()) >= n):
-        raise ValueError("edge_index has an out-of-range node index")
+    if edge_index.shape[1]:
+        if int(edge_index.min()) < 0 or int(edge_index.max()) >= n:
+            raise ValueError("edge_index has an out-of-range node index")
+        if bool((edge_index[0] == edge_index[1]).any()):
+            raise ValueError("edge_index has a self-loop")
     terms = list(meta.get("go_terms", []))
     if len(terms) != len(set(terms)):
         raise ValueError("meta.json has duplicate GO terms")
-    if tuple(data.y.shape) != (n, len(terms)) or data.y.dtype != torch.float32:
+    if data.y.ndim != 2 or tuple(data.y.shape) != (n, len(terms)) or data.y.dtype != torch.float32:
         raise ValueError("y must be float32 with shape [N, number of GO terms]")
+    if not torch.isfinite(data.y).all() or ((data.y != 0) & (data.y != 1)).any():
+        raise ValueError("y must contain only 0 and 1")
     missing_split = int((node_index["split"].astype(str) == "").sum())
     for split in SPLITS:
         mask = getattr(data, f"{split}_mask")
@@ -109,7 +113,6 @@ def prepare_dataset(
     terms: list[str],
     namespace: str,
     min_positives: int = 3,
-    uniprot_ids: list[str] | None = None,
 ) -> GraphDataset:
     """Select GO terms with at least `min_positives` train positives."""
     if min_positives < 1:
@@ -128,10 +131,8 @@ def prepare_dataset(
     if not keep:
         raise ValueError(f"{namespace}: no GO term has at least {min_positives} train positives")
     selected = [all_terms[index] for index in keep]
-    ids = list(uniprot_ids) if uniprot_ids is not None else [f"N{i}" for i in range(data.num_nodes)]
     return GraphDataset(
         namespace=namespace.upper(),
-        uniprot_ids=ids,
         x=data.x.float(),
         edge_index=data.edge_index.long(),
         y=data.y[:, keep].float(),
@@ -140,8 +141,6 @@ def prepare_dataset(
         val_mask=data.val_mask.bool(),
         test_mask=data.test_mask.bool(),
         all_terms=all_terms,
-        all_y=data.y.float(),
-        edge_attr=data.edge_attr,
     )
 
 
@@ -160,6 +159,5 @@ def load_dataset(
         list(meta.get("go_terms", [])),
         namespace,
         min_positives=min_positives,
-        uniprot_ids=[str(value) for value in node_index["uniprot_id"]],
     )
     return dataset, meta, node_index
