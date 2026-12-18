@@ -152,3 +152,9 @@ experiments/ablation/results/contribution.md
 - Bảng so sánh baseline PPD-13 và GNN (module PPD-18, 8 test / 10 val protein có trong đồ thị): `results/gnn_comparison.csv`, `results/gnn_comparison.md`. Chạy lại toàn bộ: `cd processing && python -m gnn all`.
 - Kết quả demo: MF GraphSAGE test Fmax 0,5217 vs baseline 0,4871; BP 0,1794 vs 0,1763; CC thấp hơn baseline (0,3011–0,3197 vs 0,3724). Không đủ kết luận do đồ thị chỉ có 17 cạnh / 69 node bậc 0.
 - So sánh phải cùng tập protein và cùng tập GO term của split (xem `results/gnn_comparison.md`); code nằm ở `processing/gnn/`, chi tiết ở `processing/gnn/README.md`.
+
+
+## 13. Ghi chú nhận bàn giao từ PPD-17
+
+- Có bảng `clusters.parquet` (`uniprot_id`, `cluster_id`, `has_disease_gene`) và `cluster_stats.parquet` (`cluster_id`, `disease_ratio`, `is_abnormal`) trong `ingestion/data/processed/clusters/` để thêm cột "có cụm bệnh" vào ablation nếu cần.
+- Tiêu chí cụm bất thường và kết quả demo: `docs/clusters.md`.

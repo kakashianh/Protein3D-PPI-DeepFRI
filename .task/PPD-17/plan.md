@@ -1,6 +1,6 @@
 # PPD-17 — Phát hiện cụm protein (Leiden) và đối chiếu OMIM/Orphanet
 
-**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `analysis`, `graph` · **Trạng thái:** To Do
+**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `analysis`, `graph` · **Trạng thái:** Done
 **Phụ thuộc:** [PPD-12](../PPD-12/plan.md), [PPD-14](../PPD-14/plan.md), [PPD-15](../PPD-15/plan.md)
 **Bàn giao cho:** [PPD-20](../PPD-20/plan.md), [PPD-19](../PPD-19/plan.md)
 
@@ -75,40 +75,40 @@ Chạy Leiden trên đồ thị PPI có trọng số. Trọng số cạnh là đ
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị dữ liệu
-- [ ] Load `Data` và `node_index` từ [PPD-15](../PPD-15/plan.md).
-- [ ] Tính trọng số cạnh theo công thức ở 4.1, lưu `edge_weight.parquet`.
-- [ ] Kiểm tra trọng số trong [0, 1] và không NaN.
-- [ ] Chuyển sang `igraph.Graph` (vô hướng, có trọng số).
+- [x] Load `Data` và `node_index` từ [PPD-15](../PPD-15/plan.md).
+- [x] Tính trọng số cạnh theo công thức ở 4.1, lưu `edge_weight.parquet`.
+- [x] Kiểm tra trọng số trong [0, 1] và không NaN.
+- [x] Chuyển sang `igraph.Graph` (vô hướng, có trọng số).
 
 ### Step 2 — Chạy Leiden
-- [ ] Cài `leidenalg` và `python-igraph` vào môi trường phân tích.
-- [ ] Viết `analysis/leiden.py`, tham số: `resolution`, `seed`, `n_runs`.
-- [ ] Chạy nhiều seed, chọn partition có modularity cao nhất.
-- [ ] Ghi `resolution`, `seed`, `modularity` vào metadata.
-- [ ] Chạy Louvain để so sánh số cụm.
+- [x] Cài `leidenalg` và `python-igraph` vào môi trường phân tích.
+- [x] Viết `analysis/leiden.py`, tham số: `resolution`, `seed`, `n_runs`.
+- [x] Chạy nhiều seed, chọn partition có modularity cao nhất.
+- [x] Ghi `resolution`, `seed`, `modularity` vào metadata.
+- [x] Chạy Louvain để so sánh số cụm.
 
 ### Step 3 — Thống kê cụm
-- [ ] Tính size, density, degree trung bình cho mỗi cụm.
-- [ ] Lấy top GO term của cụm từ nhãn thật (không dùng nhãn dự đoán).
-- [ ] Lưu `clusters` và `cluster_stats` dạng Parquet.
-- [ ] Vẽ biểu đồ phân bố kích thước cụm (lưu PNG trong `docs/`).
+- [x] Tính size, density, degree trung bình cho mỗi cụm.
+- [x] Lấy top GO term của cụm từ nhãn thật (không dùng nhãn dự đoán).
+- [x] Lưu `clusters` và `cluster_stats` dạng Parquet.
+- [x] Vẽ biểu đồ phân bố kích thước cụm (lưu PNG trong `docs/`).
 
 ### Step 4 — Đối chiếu OMIM/Orphanet
-- [ ] Tải danh sách gene bệnh từ OMIM (`mim2gene`) và Orphanet (`en_product4`).
-- [ ] Map `gene_name` sang mã bệnh, xử lý gene có nhiều bệnh.
-- [ ] Đánh dấu `has_disease_gene` cho từng protein.
-- [ ] Tính `disease_ratio` cho từng cụm.
+- [x] Tải danh sách gene bệnh từ OMIM (`mim2gene`) và Orphanet (`en_product4`).
+- [x] Map `gene_name` sang mã bệnh, xử lý gene có nhiều bệnh.
+- [x] Đánh dấu `has_disease_gene` cho từng protein.
+- [x] Tính `disease_ratio` cho từng cụm.
 
 ### Step 5 — Xác định cụm bất thường
-- [ ] Cài tiêu chí ở 4.4 thành hàm, không hard-code trong notebook.
-- [ ] Áp dụng, liệt kê cụm bất thường kèm lý do.
-- [ ] Kiểm tra thủ công 5 cụm để xem tiêu chí hợp lý.
-- [ ] Ghi rõ tiêu chí đã chọn vào ticket và `docs/clusters.md`.
+- [x] Cài tiêu chí ở 4.4 thành hàm, không hard-code trong notebook.
+- [x] Áp dụng, liệt kê cụm bất thường kèm lý do.
+- [x] Kiểm tra thủ công 5 cụm để xem tiêu chí hợp lý.
+- [x] Ghi rõ tiêu chí đã chọn vào ticket và `docs/clusters.md`.
 
 ### Step 6 — Kiểm thử
-- [ ] Test trên đồ thị nhỏ có cụm biết trước (2 cụm rõ ràng).
-- [ ] Test protein không có gene name không làm lỗi.
-- [ ] Test chạy lại với cùng seed cho cùng partition.
+- [x] Test trên đồ thị nhỏ có cụm biết trước (2 cụm rõ ràng).
+- [x] Test protein không có gene name không làm lỗi.
+- [x] Test chạy lại với cùng seed cho cùng partition.
 
 ## 6. Kiểm thử và kiểm chứng
 
@@ -119,11 +119,11 @@ Chạy Leiden trên đồ thị PPI có trọng số. Trọng số cạnh là đ
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] Có `clusters` và `cluster_stats` cho toàn bộ protein.
-- [ ] Có danh sách cụm bất thường kèm thống kê và gene bệnh.
-- [ ] Tiêu chí "bất thường" được ghi rõ.
-- [ ] Có so sánh Leiden và Louvain.
-- [ ] Bàn giao mapping protein → cụm cho [PPD-20](../PPD-20/plan.md).
+- [x] Có `clusters` và `cluster_stats` cho toàn bộ protein.
+- [x] Có danh sách cụm bất thường kèm thống kê và gene bệnh.
+- [x] Tiêu chí "bất thường" được ghi rõ.
+- [x] Có so sánh Leiden và Louvain.
+- [x] Bàn giao mapping protein → cụm cho [PPD-20](../PPD-20/plan.md).
 
 ## 8. Rủi ro và cách giảm thiểu
 
@@ -150,3 +150,15 @@ Chạy Leiden trên đồ thị PPI có trọng số. Trọng số cạnh là đ
 - Nạp: `torch.load("graph/exports/{version}/ppi_graph.pt", weights_only=False)`.
 - Dữ liệu demo: 88 node (protein có embedding trong JanusGraph), 17 cạnh vô hướng (34 cạnh có hướng), 69 node bậc 0, mask 70/10/8, `x` 1536 chiều, `y` 236 GO term MF. Chỉ có embedding cho 88 protein nên đồ thị rất thưa; nêu rõ giới hạn khi báo cáo.
 - Với BP/CC: export riêng bằng `--namespace BP` / `--namespace CC` và `--version` tương ứng.
+
+
+## 12. Kết quả và bàn giao
+
+- Code: `analysis/` (`leiden.py`, `disease.py`, `cli.py`, `config.yaml`, `README.md`), test `processing/tests/test_leiden.py` (**9 passed**). Chạy: `ingestion/.venv/Scripts/python.exe -m analysis` (12,3 giây).
+- Trọng số: `weight = alpha * ((cosine + 1) / 2) + (1 - alpha) * score_norm`, `alpha = 0.5`; `edge_weight.parquet` có 17 cạnh, weight trong `[0.4250, 0.9983]`, không NaN.
+- Leiden (`RBConfigurationVertexPartition`, `resolution=1.0`, `seed=0`, `n_runs=10`, `n_iterations=-1`): 75 cụm (6 cụm không đơn lẻ + 69 cụm đơn lẻ do 69 node bậc 0), modularity `0.579585`; cả 10 seed cho cùng partition (`unique_partitions=1`). 72 cụm nhỏ (`size < 3`) báo cáo riêng, không đánh dấu bất thường.
+- Louvain (`community_louvain`, cùng trọng số, resolution=1.0): 75 cụm, modularity `0.579585`. Thử `alpha = 0, 0.5, 1`: Leiden và Louvain đều cho cùng partition (bảng `results/leiden_comparison.csv`, `.md`).
+- Gene bệnh: Orphanet `en_product6.xml` (4.271 bệnh, 4.648 gene, 8.547 liên kết) + `mim2gene.txt`; 26/88 protein demo là gene bệnh, 0 protein thiếu gene name. Ghi chú: `en_product4.xml` là phenotype HPO (không có cặp gene-bệnh) nên dùng `en_product6.xml`; `mim2gene` chỉ là mapping gene → MIM entry, không phải phenotype; tiêu chí 3 dùng mã bệnh chung từ Orphanet.
+- Tiêu chí bất thường: (1) `size >= 10` và `disease_ratio >= 0.3`; (2) `size >= 2`, `density < p10` của cụm `size >= 2`, `n_disease_genes >= 3`; (3) `>= 5` gene bệnh cùng một mã bệnh. Kết quả demo: 1 cụm bất thường là cụm 0 (TP53, CDK9, TFAM, CASP8, RTF1, BAG5): `size=6`, `density=0.3333 < p10=0.5000`, 3 gene bệnh (TP53, CASP8, BAG5), thỏa tiêu chí 2. Đã kiểm tra thủ công 6 cụm không đơn lẻ (xem `docs/clusters.md`).
+- Đầu ra: `ingestion/data/processed/clusters/{clusters,cluster_stats,edge_weight}.parquet`, `abnormal_clusters.csv`, `metadata.json`; `results/leiden_comparison.csv/.md`; `docs/clusters.md`, `docs/cluster_size_distribution.png`.
+- Giới hạn: đồ thị demo chỉ 88/100 protein, 17 cạnh, 69 node bậc 0 nên 69 cụm đơn lẻ không có ý nghĩa sinh học; chưa kiểm tra được ảnh hưởng của alpha trên đồ thị dày.

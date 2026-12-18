@@ -164,3 +164,11 @@ docker-compose.yml
 - Bảng so sánh baseline PPD-13 và GNN (module PPD-18, 8 test / 10 val protein có trong đồ thị): `results/gnn_comparison.csv`, `results/gnn_comparison.md`. Chạy lại toàn bộ: `cd processing && python -m gnn all`.
 - Kết quả demo: MF GraphSAGE test Fmax 0,5217 vs baseline 0,4871; BP 0,1794 vs 0,1763; CC thấp hơn baseline (0,3011–0,3197 vs 0,3724). Không đủ kết luận do đồ thị chỉ có 17 cạnh / 69 node bậc 0.
 - So sánh phải cùng tập protein và cùng tập GO term của split (xem `results/gnn_comparison.md`); code nằm ở `processing/gnn/`, chi tiết ở `processing/gnn/README.md`.
+
+
+## 13. Ghi chú nhận bàn giao từ PPD-17
+
+- Mapping protein → cụm: `ingestion/data/processed/clusters/clusters.parquet` (`cluster_id, uniprot_id, gene_name, size_cluster, degree, has_disease_gene`).
+- Thống kê cụm: `ingestion/data/processed/clusters/cluster_stats.parquet` (`cluster_id, size, density, n_disease_genes, disease_ratio, top_go_terms, is_abnormal, reason`); cụm bất thường: `ingestion/data/processed/clusters/abnormal_clusters.csv`.
+- Metadata (alpha, resolution, seed, modularity, tiêu chí): `ingestion/data/processed/clusters/metadata.json`.
+- Chạy lại: `ingestion/.venv/Scripts/python.exe -m analysis`; chi tiết và giới hạn: `docs/clusters.md`, `analysis/README.md`. Dữ liệu demo: 88 protein, 75 cụm (69 cụm đơn lẻ do đồ thị thưa), 1 cụm bất thường (cụm 0).
