@@ -25,6 +25,7 @@ from analysis.disease import (  # noqa: E402
 from analysis.leiden import (  # noqa: E402
     CLUSTER_COLUMNS,
     STATS_COLUMNS,
+    load_positive_labels,
     build_cluster_tables,
     build_graph,
     compute_edge_weights,
@@ -108,16 +109,16 @@ def _disease_files(tmp_path: Path):
       </DisorderGeneAssociationList>
       <OrphaCode>42</OrphaCode>
       <DisorderGroup id=":6" class="DisorderGroup"><Name lang="en">Disorder</Name></DisorderGroup>
-      <Disorder id=":7" class="Disorder">
-        <Name lang="en">Other disease</Name>
-        <DisorderGeneAssociationList count="1">
-          <DisorderGeneAssociation id=":8" class="DisorderGeneAssociation">
-            <Gene id=":9" class="Gene"><Name lang="en">gene one</Name><Smb>G1</Smb></Gene>
-          </DisorderGeneAssociation>
-        </DisorderGeneAssociationList>
-        <OrphaCode>43</OrphaCode>
-        <DisorderGroup id=":10" class="DisorderGroup"><Name lang="en">Disorder</Name></DisorderGroup>
-      </Disorder>
+    </Disorder>
+    <Disorder id=":7" class="Disorder">
+      <Name lang="en">Other disease</Name>
+      <DisorderGeneAssociationList count="1">
+        <DisorderGeneAssociation id=":8" class="DisorderGeneAssociation">
+          <Gene id=":9" class="Gene"><Name lang="en">gene one</Name><Smb>G1</Smb></Gene>
+        </DisorderGeneAssociation>
+      </DisorderGeneAssociationList>
+      <OrphaCode>43</OrphaCode>
+      <DisorderGroup id=":10" class="DisorderGroup"><Name lang="en">Disorder</Name></DisorderGroup>
     </Disorder>
   </DisorderList>
 </NJDBOR>
@@ -225,6 +226,65 @@ def test_cluster_tables_missing_gene_name_and_true_labels():
     assert big["top_go_terms"] == "GO:1 (2); GO:2 (1)"
     assert p10 == pytest.approx(1.0)
     assert top_go_terms(["P0"], {}) == ""
+
+
+def test_load_positive_labels_filters_namespace_and_negatives(tmp_path):
+    path = tmp_path / "labels.parquet"
+    pd.DataFrame(
+        {
+            "uniprot_id": ["P0", "P0", "P0", "P1"],
+            "go_id": ["GO:1", "GO:2", "GO:3", "GO:4"],
+            "namespace": ["MF", "BP", "MF", "MF"],
+            "is_negative": [False, False, True, False],
+        }
+    ).to_parquet(path, index=False)
+    mf = load_positive_labels(path, namespace="MF")
+    assert mf == {"P0": {"GO:1"}, "P1": {"GO:4"}}
+    assert load_positive_labels(path, namespace="BP") == {"P0": {"GO:2"}}
+    assert load_positive_labels(path) == {"P0": {"GO:1", "GO:2"}, "P1": {"GO:4"}}
+
+
+def test_compute_edge_weights_rejects_bad_edge_inputs():
+    x, edge_index, edge_attr, node_index = _synthetic_graph()
+    asymmetric = edge_attr.clone()
+    asymmetric[0, 0] = 0.1
+    with pytest.raises(ValueError, match="two directions"):
+        compute_edge_weights(x, edge_index, asymmetric, node_index)
+    bad_range = edge_attr.clone()
+    bad_range[0, 0] = 1.5
+    with pytest.raises(ValueError, match="edge_attr score"):
+        compute_edge_weights(x, edge_index, bad_range, node_index)
+    duplicate = torch.cat([edge_index[:, :1], edge_index], dim=1)
+    duplicate_attr = torch.cat([edge_attr[:1], edge_attr], dim=0)
+    with pytest.raises(ValueError, match="duplicate directed"):
+        compute_edge_weights(x, duplicate, duplicate_attr, node_index)
+    shifted = node_index.copy()
+    shifted["node_idx"] = shifted["node_idx"] + 1
+    with pytest.raises(ValueError, match="node_idx"):
+        compute_edge_weights(x, edge_index, edge_attr, shifted)
+
+
+def test_build_graph_rejects_duplicate_and_unknown_edges():
+    x, edge_index, edge_attr, node_index = _synthetic_graph()
+    weights = compute_edge_weights(x, edge_index, edge_attr, node_index)
+    duplicate = pd.concat([weights, weights.iloc[[0]]], ignore_index=True)
+    with pytest.raises(ValueError, match="duplicate edge"):
+        build_graph(node_index["uniprot_id"].tolist(), duplicate)
+    unknown = weights.copy()
+    unknown.loc[0, "protein_b"] = "UNKNOWN"
+    with pytest.raises(ValueError, match="not a node"):
+        build_graph(node_index["uniprot_id"].tolist(), unknown)
+
+
+def test_graph_weight_validation_in_leiden_and_louvain():
+    x, edge_index, edge_attr, node_index = _synthetic_graph()
+    weights = compute_edge_weights(x, edge_index, edge_attr, node_index)
+    graph = build_graph(node_index["uniprot_id"].tolist(), weights)
+    graph.es[0]["weight"] = 1.5
+    with pytest.raises(ValueError, match="weights must be finite and in"):
+        leiden_clusters(graph)
+    with pytest.raises(ValueError, match="weights must be finite and in"):
+        louvain_clusters(graph)
 
 
 def test_detect_abnormal_three_rules():

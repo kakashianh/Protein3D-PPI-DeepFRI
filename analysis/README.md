@@ -6,7 +6,7 @@ Phát hiện cụm protein bằng Leiden (RBConfiguration, có trọng số), so
 
 - `graph/exports/v1.0-demo100-MF/` (PPD-15): `ppi_graph.pt`, `node_index.parquet`, `meta.json`.
 - `ingestion/data/interim/proteins/` (PPD-6): `uniprot_id`, `gene_name`.
-- `ingestion/data/processed/splits/go_annotations_filtered.parquet` (PPD-9): nhãn GO thật (bỏ `is_negative = True`) cho `top_go_terms`.
+- `ingestion/data/processed/splits/go_annotations_filtered.parquet` (PPD-9): nhãn GO thật (bỏ `is_negative = True`), lọc theo `namespace` của export, cho `top_go_terms`.
 - `ingestion/data/interim/disease/en_product6.xml` (Orphanet gene-disorder associations) và `mim2gene.txt` (OMIM gene mapping). Không commit vì nằm trong `ingestion/data/`.
   - Tải lại:
     ```bash
@@ -15,6 +15,7 @@ Phát hiện cụm protein bằng Leiden (RBConfiguration, có trọng số), so
     curl -L -o ingestion/data/interim/disease/mim2gene.txt https://www.omim.org/static/omim/data/mim2gene.txt
     ```
   - `mim2gene.txt` chỉ map gene → MIM entry, không phải bảng phenotype. Vì vậy gene bệnh được xác định từ `en_product6.xml` (Orphanet); MIM entry của OMIM chỉ gắn thêm để tham chiếu. File Orphanet `en_product4.xml` là phenotype HPO, không có cặp gene-bệnh.
+  - Map theo gene symbol chính xác (chuẩn hóa chữ hoa), không dùng alias.
 
 ## Cách chạy
 

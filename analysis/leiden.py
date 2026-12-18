@@ -82,19 +82,30 @@ def load_export(
         raise ValueError("node_index does not match the node count")
     if node_index["uniprot_id"].duplicated().any():
         raise ValueError("node_index has duplicate uniprot_id values")
-    if tuple(data.x.shape) != (n, int(meta.get("embedding_dim", -1))):
+    try:
+        embedding_dim = int(meta.get("embedding_dim"))
+    except (TypeError, ValueError) as error:
+        raise ValueError("meta.json has no valid embedding_dim") from error
+    if tuple(data.x.shape) != (n, embedding_dim):
         raise ValueError("x shape does not match meta.json embedding_dim")
     if not torch.isfinite(data.x).all():
         raise ValueError("x has non-finite values")
     edge_index = data.edge_index
     if edge_index.ndim != 2 or edge_index.shape[0] != 2:
         raise ValueError("edge_index must have shape [2, E]")
+    edge_attr = data.edge_attr
+    if tuple(edge_attr.shape) != (edge_index.shape[1], 1):
+        raise ValueError("edge_attr must have shape [E, 1]")
+    if not torch.isfinite(edge_attr).all():
+        raise ValueError("edge_attr has non-finite values")
+    if edge_attr.numel() and ((edge_attr < 0).any() or (edge_attr > 1).any()):
+        raise ValueError("edge_attr must be in [0, 1]")
     if edge_index.shape[1]:
         if int(edge_index.min()) < 0 or int(edge_index.max()) >= n:
             raise ValueError("edge_index has an out-of-range node index")
         if bool((edge_index[0] == edge_index[1]).any()):
             raise ValueError("edge_index has a self-loop")
-    return data.x, data.edge_index, data.edge_attr, node_index, meta
+    return data.x, edge_index, edge_attr, node_index, meta
 
 
 def load_gene_names(proteins_path: Path) -> dict[str, str]:
@@ -122,8 +133,12 @@ def load_gene_names(proteins_path: Path) -> dict[str, str]:
     return names
 
 
-def load_positive_labels(labels_path: Path) -> dict[str, set[str]]:
-    """Map uniprot_id -> positive GO terms (true labels, not predictions)."""
+def load_positive_labels(labels_path: Path, namespace: str | None = None) -> dict[str, set[str]]:
+    """Map uniprot_id -> positive GO terms (true labels, not predictions).
+
+    When `namespace` is given, only labels of that GO namespace are kept so
+    `top_go_terms` does not mix MF, BP and CC terms.
+    """
     path = Path(labels_path)
     if not path.is_file():
         raise FileNotFoundError(f"missing GO labels {path}")
@@ -131,6 +146,11 @@ def load_positive_labels(labels_path: Path) -> dict[str, set[str]]:
     for column in ("uniprot_id", "go_id", "is_negative"):
         if column not in frame.columns:
             raise ValueError(f"labels table {path} has no column {column}")
+    if namespace is not None:
+        namespace = str(namespace).upper()
+        if "namespace" not in frame.columns:
+            raise ValueError(f"labels table {path} has no namespace column")
+        frame = frame[frame["namespace"].astype(str).str.upper() == namespace]
     frame = frame[~frame["is_negative"].eq(True)]
     labels: dict[str, set[str]] = {}
     for uniprot_id, go_id in zip(frame["uniprot_id"], frame["go_id"]):
@@ -167,6 +187,8 @@ def compute_edge_weights(
     node_ids = [_normalize_uid(value) for value in node_index["uniprot_id"]]
     if len(set(node_ids)) != len(node_ids):
         raise ValueError("node_index has duplicate uniprot_id values")
+    if "node_idx" in node_index.columns and list(node_index["node_idx"]) != list(range(len(node_index))):
+        raise ValueError("node_index node_idx must be 0..N-1 in order")
     directed: dict[tuple[int, int], float] = {}
     for src, dst, score in zip(edge_index[0], edge_index[1], scores):
         src, dst = int(src), int(dst)
@@ -245,10 +267,23 @@ def build_graph(node_ids: list[str], edge_weights: pd.DataFrame) -> ig.Graph:
     return graph
 
 
+def _validate_weighted_graph(graph: ig.Graph) -> None:
+    if not isinstance(graph, ig.Graph):
+        raise ValueError("graph must be an igraph.Graph")
+    if graph.is_directed():
+        raise ValueError("graph must be undirected")
+    if "weight" not in graph.es.attributes():
+        raise ValueError("graph edges must have a weight attribute")
+    weights = np.asarray(graph.es["weight"], dtype=np.float64)
+    if not np.isfinite(weights).all() or ((weights < 0) | (weights > 1)).any():
+        raise ValueError("graph edge weights must be finite and in [0, 1]")
+
+
 def leiden_clusters(
     graph: ig.Graph, resolution: float = 1.0, seed: int = 0, n_runs: int = 10
 ) -> dict:
     """Run Leiden RBConfiguration for `n_runs` seeds; keep the best modularity."""
+    _validate_weighted_graph(graph)
     resolution = float(resolution)
     if not math.isfinite(resolution) or resolution <= 0:
         raise ValueError(f"resolution must be positive, got {resolution}")
@@ -295,6 +330,7 @@ def leiden_clusters(
 
 def louvain_clusters(graph: ig.Graph, resolution: float = 1.0, seed: int = 0) -> dict:
     """Run Louvain (`python-louvain`) and score it with the same modularity."""
+    _validate_weighted_graph(graph)
     resolution = float(resolution)
     if not math.isfinite(resolution) or resolution <= 0:
         raise ValueError(f"resolution must be positive, got {resolution}")
@@ -609,8 +645,12 @@ def write_abnormal_csv(stats: pd.DataFrame, clusters: pd.DataFrame, path: Path) 
                 "disease_ratio": float(row.disease_ratio),
                 "top_go_terms": row.top_go_terms,
                 "reason": row.reason,
-                "genes": ";".join(f"{g} ({u})" for u, g in zip(members["uniprot_id"], members["gene_name"])),
-                "disease_genes": ";".join(f"{g} ({u})" for u, g in zip(disease["uniprot_id"], disease["gene_name"])),
+                "genes": ";".join(
+                    f"{g or u} ({u})" for u, g in zip(members["uniprot_id"], members["gene_name"])
+                ),
+                "disease_genes": ";".join(
+                    f"{g or u} ({u})" for u, g in zip(disease["uniprot_id"], disease["gene_name"])
+                ),
             }
         )
     columns = [
@@ -672,10 +712,10 @@ def run_pipeline(
     namespace = str(namespace).upper()
     if int(min_cluster_size) < 1:
         raise ValueError(f"min_cluster_size must be at least 1, got {min_cluster_size}")
-    x, edge_index, edge_attr, node_index, meta = load_export(graph_root, version, namespace)
+    x, edge_index, edge_attr, node_index, _meta = load_export(graph_root, version, namespace)
     node_ids = [_normalize_uid(value) for value in node_index["uniprot_id"]]
     gene_names = load_gene_names(proteins_path)
-    labels_by_uid = load_positive_labels(labels_path)
+    labels_by_uid = load_positive_labels(labels_path, namespace=namespace)
     links, disease_stats = load_disease_links(disease_path, mim2gene_path)
     disease_genes = disease_flags([gene_names.get(uid, "") for uid in node_ids], links)
     disease_ids = disease_ids_by_gene(links)

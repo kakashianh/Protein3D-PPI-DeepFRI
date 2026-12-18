@@ -162,3 +162,15 @@ Chạy Leiden trên đồ thị PPI có trọng số. Trọng số cạnh là đ
 - Tiêu chí bất thường: (1) `size >= 10` và `disease_ratio >= 0.3`; (2) `size >= 2`, `density < p10` của cụm `size >= 2`, `n_disease_genes >= 3`; (3) `>= 5` gene bệnh cùng một mã bệnh. Kết quả demo: 1 cụm bất thường là cụm 0 (TP53, CDK9, TFAM, CASP8, RTF1, BAG5): `size=6`, `density=0.3333 < p10=0.5000`, 3 gene bệnh (TP53, CASP8, BAG5), thỏa tiêu chí 2. Đã kiểm tra thủ công 6 cụm không đơn lẻ (xem `docs/clusters.md`).
 - Đầu ra: `ingestion/data/processed/clusters/{clusters,cluster_stats,edge_weight}.parquet`, `abnormal_clusters.csv`, `metadata.json`; `results/leiden_comparison.csv/.md`; `docs/clusters.md`, `docs/cluster_size_distribution.png`.
 - Giới hạn: đồ thị demo chỉ 88/100 protein, 17 cạnh, 69 node bậc 0 nên 69 cụm đơn lẻ không có ý nghĩa sinh học; chưa kiểm tra được ảnh hưởng của alpha trên đồ thị dày.
+
+## 14. Review PR #23
+
+- `analysis/leiden.py`:
+  - `load_export` kiểm tra thêm `embedding_dim` hợp lệ, `edge_attr` phải có shape `[E, 1]`, hữu hạn và trong `[0, 1]`.
+  - `load_positive_labels(labels_path, namespace=...)`: lọc nhãn theo `namespace` của export (và bỏ `is_negative`) để `top_go_terms` không trộn MF/BP/CC; pipeline truyền `namespace` vào. Kết quả cụm không đổi; `top_go_terms` của cụm 0 đổi thành term MF: `GO:0005515 (6); GO:0003682 (3); GO:0031625 (3)`.
+  - `compute_edge_weights`: kiểm tra `node_idx` phải `0..N-1` đúng thứ tự.
+  - Thêm `_validate_weighted_graph` cho `leiden_clusters` và `louvain_clusters`: đồ thị vô hướng, có trọng số, trọng số hữu hạn trong `[0, 1]`.
+  - `write_abnormal_csv`: protein thiếu gene name ghi uniprot_id thay vì chuỗi rỗng; bỏ biến `meta` không dùng trong `run_pipeline`.
+- `analysis/README.md`, `docs/clusters.md`: ghi rõ `top_go_terms` lọc theo namespace; map gene bệnh khớp gene symbol chính xác, không dùng alias.
+- `processing/tests/test_leiden.py`: sửa XML fixture đúng cấu trúc Orphanet (`Disorder` cùng cấp trong `DisorderList`); thêm test lọc namespace/nhãn âm cho `load_positive_labels`, test `compute_edge_weights` bắt edge_attr lệch hai chiều/ngoài `[0, 1]`/trùng cạnh có hướng/`node_idx` sai, test `build_graph` bắt cạnh trùng và node lạ, test kiểm tra trọng số trong Leiden/Louvain. **13 passed**.
+- Chạy lại `python -m analysis`: Leiden/Louvain vẫn 75 cụm, modularity `0.579585`, 1 cụm bất thường (cụm 0); `results/leiden_comparison.csv/.md` không đổi.
