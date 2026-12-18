@@ -1,6 +1,6 @@
 # PPD-16 — Huấn luyện GNN (GraphSAGE/GAT) dự đoán nhãn GO trên PPI
 
-**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `graph`, `model` · **Trạng thái:** To Do
+**Epic:** PPD-3 (PPI Graph Fusion) · **Nhãn:** `graph`, `model` · **Trạng thái:** Xong trên tập demo 88 protein
 **Phụ thuộc:** [PPD-9](../PPD-9/plan.md), [PPD-13](../PPD-13/plan.md), [PPD-15](../PPD-15/plan.md)
 **Bàn giao cho:** [PPD-19](../PPD-19/plan.md), [PPD-20](../PPD-20/plan.md), [PPD-18](../PPD-18/plan.md)
 
@@ -66,39 +66,39 @@ processed/gnn_predictions/{model}/{namespace}.parquet
 ## 5. Các bước triển khai
 
 ### Step 1 — Chuẩn bị môi trường
-- [ ] Thêm PyTorch Geometric vào môi trường train (không cần trong image DeepFRI).
-- [ ] Load `Data` từ [PPD-15](../PPD-15/plan.md), kiểm tra shape và mask.
-- [ ] Tạo `models/gnn/` với `train.py`, `model.py`, `config.yaml`.
-- [ ] Cố định seed cho torch, numpy, và split.
+- [x] Thêm PyTorch Geometric vào môi trường train (không cần trong image DeepFRI).
+- [x] Load `Data` từ [PPD-15](../PPD-15/plan.md), kiểm tra shape và mask.
+- [x] Tạo `models/gnn/` với `train.py`, `model.py`, `config.yaml`.
+- [x] Cố định seed cho torch, numpy, và split.
 
 ### Step 2 — Cài đặt model
-- [ ] Viết lớp GraphSAGE 2 layer với chuẩn hóa đầu ra.
-- [ ] Viết lớp GAT 2 layer với số head cấu hình được.
-- [ ] Thêm tùy chọn `--model graphsage|gat`.
-- [ ] Kiểm tra forward pass với batch nhỏ trước khi train.
+- [x] Viết lớp GraphSAGE 2 layer với chuẩn hóa đầu ra.
+- [x] Viết lớp GAT 2 layer với số head cấu hình được.
+- [x] Thêm tùy chọn `--model graphsage|gat`.
+- [x] Kiểm tra forward pass với batch nhỏ trước khi train.
 
 ### Step 3 — Train
-- [ ] Train chỉ trên `train_mask`, đánh giá trên `val_mask` mỗi epoch.
-- [ ] Early stopping theo val Fmax (hoặc val AUPR), patience 20.
-- [ ] Lưu checkpoint tốt nhất, log loss và metric theo epoch.
-- [ ] Train riêng cho MF, BP, CC.
+- [x] Train chỉ trên `train_mask`, đánh giá trên `val_mask` mỗi epoch.
+- [x] Early stopping theo val Fmax (hoặc val AUPR), patience 20.
+- [x] Lưu checkpoint tốt nhất, log loss và metric theo epoch.
+- [x] Train riêng cho MF, BP, CC.
 
 ### Step 4 — Đa seed
-- [ ] Chạy ít nhất 3 seed cho cấu hình tốt nhất.
-- [ ] Ghi mean và std của Fmax, AUPR trên test.
-- [ ] Lưu danh sách seed vào `metrics.json`.
+- [x] Chạy ít nhất 3 seed cho cấu hình tốt nhất.
+- [x] Ghi mean và std của Fmax, AUPR trên test.
+- [x] Lưu danh sách seed vào `metrics.json`.
 
 ### Step 5 — So sánh với baseline
-- [ ] Lấy điểm test của [PPD-13](../PPD-13/plan.md), tính metric bằng cùng module.
-- [ ] Lập bảng so sánh baseline và GNN.
-- [ ] Ghi kết luận: PPI có giúp hay không, theo từng namespace.
-- [ ] Gửi số liệu cho [PPD-19](../PPD-19/plan.md).
+- [x] Lấy điểm test của [PPD-13](../PPD-13/plan.md), tính metric bằng cùng module.
+- [x] Lập bảng so sánh baseline và GNN.
+- [x] Ghi kết luận: PPI có giúp hay không, theo từng namespace.
+- [x] Gửi số liệu cho [PPD-19](../PPD-19/plan.md).
 
 ### Step 6 — Kiểm thử
-- [ ] Test model trên đồ thị 20 node tự tạo, loss giảm.
-- [ ] Test protein bậc 0 không gây lỗi.
-- [ ] Test load checkpoint và sinh lại đúng điểm.
-- [ ] Kiểm tra không dùng test trong early stopping.
+- [x] Test model trên đồ thị 20 node tự tạo, loss giảm.
+- [x] Test protein bậc 0 không gây lỗi.
+- [x] Test load checkpoint và sinh lại đúng điểm.
+- [x] Kiểm tra không dùng test trong early stopping.
 
 ## 6. Kiểm thử và kiểm chứng
 
@@ -109,11 +109,11 @@ processed/gnn_predictions/{model}/{namespace}.parquet
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] Có checkpoint cho GraphSAGE và/hoặc GAT ở cả ba namespace.
-- [ ] Báo cáo Fmax và AUPR trên test, ghi rõ đây là demo 100 protein.
-- [ ] Có kết quả đa seed và độ lệch chuẩn.
-- [ ] Có bảng so sánh với baseline [PPD-13](../PPD-13/plan.md).
-- [ ] Bàn giao số liệu cho [PPD-19](../PPD-19/plan.md).
+- [x] Có checkpoint cho GraphSAGE và/hoặc GAT ở cả ba namespace.
+- [x] Báo cáo Fmax và AUPR trên test, ghi rõ đây là demo 100 protein.
+- [x] Có kết quả đa seed và độ lệch chuẩn.
+- [x] Có bảng so sánh với baseline [PPD-13](../PPD-13/plan.md).
+- [x] Bàn giao số liệu cho [PPD-19](../PPD-19/plan.md).
 
 ## 8. Rủi ro và cách giảm thiểu
 
@@ -143,3 +143,71 @@ processed/gnn_predictions/{model}/{namespace}.parquet
 - Nạp: `torch.load("graph/exports/{version}/ppi_graph.pt", weights_only=False)`.
 - Dữ liệu demo: 88 node (protein có embedding trong JanusGraph), 17 cạnh vô hướng (34 cạnh có hướng), 69 node bậc 0, mask 70/10/8, `x` 1536 chiều, `y` 236 GO term MF. Chỉ có embedding cho 88 protein nên đồ thị rất thưa; nêu rõ giới hạn khi báo cáo.
 - Với BP/CC: export riêng bằng `--namespace BP` / `--namespace CC` và `--version` tương ứng.
+
+## 12. Kết quả triển khai
+
+- Nhánh `feat/PPD-16-gnn` từ `main` (đã có PPD-15, commit `52f48b0`).
+- Code đặt trong `processing/gnn/` (không đặt code trong `models/` vì `models/` bị `.gitignore`; `models/gnn/` chỉ chứa checkpoint): `data.py`, `model.py`, `train.py`, `predict.py`, `compare.py`, `cli.py`, `config.yaml`, `README.md`.
+- CLI `python -m gnn train|predict|compare|all` (chạy từ `processing`).
+- Export dùng cho 3 namespace: `graph/exports/v1.0-demo100-{MF,BP,CC}/` (chạy lại `graph_build.export --version v1.0-demo100-$ns --namespace $ns`).
+- Thiết lập: GraphSAGE 2 lớp `SAGEConv` và GAT 2 lớp `GATConv` 4 head, LayerNorm trước lớp linear; hidden 128, dropout 0,2, Adam lr 1e-3, weight decay 1e-5, 200 epoch, patience 20, `pos_weight` chặn trên 20. Term của model: GO term có ≥3 dương trong `train_mask` của đồ thị export (MF 16, BP 14, CC 20 term).
+- Train 2 model × 3 namespace × 3 seed (0,1,2). Early stopping và chọn seed theo val Fmax bằng `evaluation.metrics.fmax` (PPD-18), chỉ dùng `val_mask`; test chỉ tính sau khi train để báo cáo, không dùng chọn epoch/seed (có test chứng minh đổi nhãn test không đổi history/điểm).
+- Predictions ghi theo format module PPD-18: `ingestion/data/processed/gnn_predictions/{model}/{namespace}/predictions.parquet` (`uniprot_id, go_id, score, namespace, split, model_version`), thay vì `{model}/{namespace}.parquet` trong thiết kế cũ, để `evaluation.load_predictions` đọc được thư mục.
+- Checkpoint: `models/gnn/{model}/{namespace}/checkpoint.pt`, `metrics.json`, `label_encoder.json`; log: `ingestion/data/processed/gnn/{model}/{namespace}/train_seed{seed}.csv`, `metrics.json`.
+- So sánh baseline PPD-13: `python -m gnn compare` ghi `results/gnn_comparison.csv` và `results/gnn_comparison.md`, dùng `evaluation.evaluate` trên đúng các protein có trong đồ thị export (8 test, 10 val) với cùng nhãn GO của split. Không dùng CLI `python -m evaluation` trực tiếp được vì 2/10 protein test không có embedding trong đồ thị nên không có trong predictions GNN.
+- Test `processing/tests/test_gnn.py`: **12 passed** (forward cả 2 model, đồ thị rỗng cạnh/node bậc 0, loss giảm cho cả 2 model, reload checkpoint ra đúng điểm, đổi nhãn test không ảnh hưởng train/chọn, lọc term, kiểm tra export lệch mask, ghi predictions đúng format PPD-18, so sánh bằng module PPD-18).
+
+### Thời gian (CPU local, 88 node, 17 cạnh vô hướng)
+
+| Mục | Kết quả |
+| --- | --- |
+| Toàn bộ train 2 model × 3 namespace × 3 seed | 22,4 giây |
+| Một cấu hình (1 model, 1 namespace, 3 seed) | 1,0–3,4 giây |
+| Predict + compare | khoảng 1 giây |
+
+### Kết quả val/test trên term của model (3 seed, mean ± std)
+
+| Model | Namespace | Term | Val Fmax | Test Fmax | Test AUPR |
+| --- | --- | --- | --- | --- | --- |
+| GraphSAGE | MF | 16 | 0,9367 ± 0,0000 | 0,9146 ± 0,0528 | 0,8508 |
+| GraphSAGE | BP | 14 | 0,3879 ± 0,0171 | 0,3664 ± 0,0648 | 0,1735 |
+| GraphSAGE | CC | 20 | 0,6281 ± 0,0175 | 0,3506 ± 0,0166 | 0,2909 |
+| GAT | MF | 16 | 0,9224 ± 0,0101 | 0,8534 ± 0,0153 | 0,7887 |
+| GAT | BP | 14 | 0,3926 ± 0,0457 | 0,4050 ± 0,1024 | 0,2474 |
+| GAT | CC | 20 | 0,5359 ± 0,0097 | 0,3870 ± 0,0309 | 0,3699 |
+
+### So sánh với baseline PPD-13 (module PPD-18, mọi GO term có nhãn của split, 8 test / 10 val protein)
+
+Ghi chú: số ở bảng trên chỉ tính trên term của model (16/14/20) nên cao hơn bảng dưới; bảng dưới tính trên mọi GO term có nhãn của split (ví dụ MF test 33–34 term) nên dùng để so sánh công bằng với baseline (giống ghi chú PPD-18/PPD-13). Với baseline PPD-13, đánh giá trên 8 protein test có trong đồ thị cho MF Fmax 0,4871 (trên đủ 10 protein test là 0,4888).
+
+| Model | Namespace | Split | Fmax | AUPR | Smin | n_protein |
+| --- | --- | --- | --- | --- | --- | --- |
+| go-head-mlp-0.1 (baseline) | MF | test | 0,4871 | 0,3390 | 0,6742 | 8 |
+| GraphSAGE | MF | test | 0,5217 | 0,3514 | 0,6742 | 8 |
+| GAT | MF | test | 0,4871 | 0,3454 | 0,6742 | 8 |
+| go-head-mlp-0.1 (baseline) | BP | test | 0,1763 | 0,0938 | 1,0000 | 8 |
+| GraphSAGE | BP | test | 0,1794 | 0,0947 | 1,0000 | 8 |
+| GAT | BP | test | 0,1794 | 0,1010 | 1,0000 | 8 |
+| go-head-mlp-0.1 (baseline) | CC | test | 0,3724 | 0,3029 | 0,9461 | 8 |
+| GraphSAGE | CC | test | 0,3011 | 0,2666 | 0,9763 | 8 |
+| GAT | CC | test | 0,3197 | 0,2683 | 0,9823 | 8 |
+
+Kết luận (chỉ là minh hoạ pipeline, không đủ để kết luận PPI có giúp hay không):
+
+- MF: GraphSAGE hơn baseline nhẹ (Fmax 0,5217 so với 0,4871; AUPR 0,3514 so với 0,3390); GAT bằng Fmax baseline.
+- BP: cả hai model GNN hơn baseline rất nhẹ (0,1794 so với 0,1763), gần như không đổi.
+- CC: cả hai GNN thấp hơn baseline (0,3011–0,3197 so với 0,3724).
+- Đồ thị demo chỉ còn 88/100 protein, 17 cạnh vô hướng, 69 node bậc 0 (chỉ 19 node có cạnh), nên thông tin hàng xóm rất ít. Kết quả trái chiều theo namespace là hợp lý và không đủ kết luận khoa học.
+
+Trả lời câu hỏi mở:
+
+- Model chính: GraphSAGE (đơn giản hơn, kết quả MF tốt hơn GAT, BP tương đương); vẫn lưu cả checkpoint GAT để PPD-19 so sánh.
+- `edge_attr`: chưa dùng trong message passing; dữ liệu vẫn giữ trong export cho thí nghiệm sau.
+
+## 13. Ghi chú bàn giao cho PPD-19 và PPD-20
+
+- Best seed checkpoint: `models/gnn/{model}/{namespace}/checkpoint.pt`; metadata (terms, config, seed, val Fmax) ở `metrics.json` cùng thư mục và `label_encoder.json`.
+- Predictions sẵn cho PPD-18/PPD-19: `ingestion/data/processed/gnn_predictions/{graphsage,gat}/{MF,BP,CC}/predictions.parquet`.
+- Số liệu so sánh baseline và GNN: `results/gnn_comparison.csv`, `results/gnn_comparison.md`.
+- Khi so sánh nhiều model phải dùng cùng tập protein (8 test / 10 val có trong đồ thị) và cùng tập GO term của split; không so số val Fmax lúc chọn checkpoint (chỉ trên term của model) với số đánh giá cuối (mọi term của split).
+- Nếu có embedding cho nhiều protein hơn: chạy lại export PPD-15 rồi `python -m gnn all`; giữ nguyên grid/seed để so sánh.

@@ -1,0 +1,24 @@
+# PPD-16 GNN. Paths are relative to the repository root.
+graph_root: graph/exports
+export_prefix: v1.0-demo100
+models_dir: models/gnn
+logs_dir: ingestion/data/processed/gnn
+predictions_dir: ingestion/data/processed/gnn_predictions
+baseline_predictions: ingestion/data/processed/go_head_predictions
+labels: ingestion/data/processed/splits/go_annotations_filtered.parquet
+comparison_csv: results/gnn_comparison.csv
+comparison_md: results/gnn_comparison.md
+
+namespaces: [MF, BP, CC]
+models: [graphsage, gat]
+min_positives: 3
+seeds: [0, 1, 2]
+
+epochs: 200
+patience: 20
+hidden: 128
+dropout: 0.2
+lr: 0.001
+weight_decay: 0.00001
+heads: 4
+pos_weight_cap: 20.0
