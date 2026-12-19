@@ -1,0 +1,7 @@
+# A: sequence-only (ESM-2 embedding + MLP).
+id: A
+name: sequence-only
+feature: esm2
+model: mlp
+model_version: ablation-A-esm2-mlp-0.1
+esm2_model: facebook/esm2_t6_8M_UR50D

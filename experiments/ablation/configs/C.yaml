@@ -1,0 +1,16 @@
+# C: PPI-only (node2vec on the exported graph + MLP).
+id: C
+name: ppi-only
+feature: node2vec
+model: mlp
+model_version: ablation-C-node2vec-mlp-0.1
+node2vec:
+  dim: 128
+  walk_length: 20
+  walks_per_node: 10
+  window: 5
+  negatives: 5
+  epochs: 10
+  lr: 0.01
+  batch_size: 1024
+  seed: 0

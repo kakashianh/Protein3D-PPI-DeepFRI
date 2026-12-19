@@ -1,0 +1,7 @@
+# B: structure-only (DeepFRI embedding + GO head of PPD-13).
+id: B
+name: structure-only
+feature: deepfri
+model: go_head
+model_version: ablation-B-go-head-mlp-0.1
+# The best config and GO terms are read from models/go_head/{namespace}/metrics.json.
