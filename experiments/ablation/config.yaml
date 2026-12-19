@@ -1,0 +1,30 @@
+# PPD-19 ablation. Paths are relative to the repository root.
+dataset_version: v1.0-demo100
+splits: ingestion/data/processed/splits/splits.parquet
+labels: ingestion/data/processed/splits/go_annotations_filtered.parquet
+proteins: ingestion/data/interim/proteins/part-0000.parquet
+deepfri_embeddings: ingestion/data/processed/deepfri_batch/embeddings
+esm2_embeddings: ingestion/data/processed/esm2_embeddings/embeddings.parquet
+node2vec_embeddings: ingestion/data/processed/node2vec_embeddings/embeddings.parquet
+graph_root: graph/exports
+export_prefix: v1.0-demo100
+go_head_models: models/go_head
+go_head_predictions: ingestion/data/processed/go_head_predictions
+gnn_predictions: ingestion/data/processed/gnn_predictions
+ablation_predictions: ingestion/data/processed/ablation_predictions
+models_dir: models/ablation
+logs_dir: ingestion/data/processed/ablation
+results_dir: experiments/ablation/results
+configs_dir: experiments/ablation/configs
+
+namespaces: [MF, BP, CC]
+seeds: [0, 1, 2]
+min_positives: 3
+epochs: 200
+patience: 20
+
+# Same small grid as PPD-13: val Fmax only, never test.
+grid:
+  hidden: [256, 512]
+  dropout: [0.2, 0.5]
+  lr: [0.001, 0.0005]

@@ -172,3 +172,11 @@ docker-compose.yml
 - Thống kê cụm: `ingestion/data/processed/clusters/cluster_stats.parquet` (`cluster_id, size, density, n_disease_genes, disease_ratio, top_go_terms, is_abnormal, reason`); cụm bất thường: `ingestion/data/processed/clusters/abnormal_clusters.csv`.
 - Metadata (alpha, resolution, seed, modularity, tiêu chí): `ingestion/data/processed/clusters/metadata.json`.
 - Chạy lại: `ingestion/.venv/Scripts/python.exe -m analysis`; chi tiết và giới hạn: `docs/clusters.md`, `analysis/README.md`. Dữ liệu demo: 88 protein, 75 cụm (69 cụm đơn lẻ do đồ thị thưa), 1 cụm bất thường (cụm 0).
+
+## 14. Ghi chú nhận bàn giao từ PPD-19
+
+- Cấu hình chọn cho API: **D (fusion, GraphSAGE, DeepFRI embedding + PPI)** theo mean val Fmax trên 3 namespace (0,2823; AUPR val 0,1517). Khoảng cách với A/B/C rất nhỏ (0,273–0,278) vì đây là demo 100 protein; nếu truy vấn protein không có trong đồ thị export (chỉ 88/100 protein demo) thì cấu hình B (structure-only) phủ đủ 100 protein.
+- Điểm và checkpoint: `ingestion/data/processed/ablation_predictions/D/{namespace}/predictions_seed{seed}.parquet` (format PPD-18), checkpoint `models/ablation/D/{namespace}/checkpoint.pt` + `metrics.json` (dùng cùng trọng số với `models/gnn/graphsage/{namespace}/checkpoint.pt`, đã kiểm tra chéo lệch 0.0). Predictions của B ở `ablation_predictions/B/{namespace}/`.
+- Bảng so sánh và giới hạn: `experiments/ablation/results/metrics.csv`, `ablation_table.md`, `contribution.md`; chạy lại bằng `ingestion/.venv/Scripts/python.exe -m experiments.ablation report`.
+- Thang điểm GO khi API trả về phải khớp model đã chọn (B: `models/go_head`; D: `models/gnn/graphsage`/`models/ablation/D`) và ngưỡng của PPD-18. Ghi chú: metric PPD-19 tính trên tập GO term cố định của 88 protein (MF 231, BP 476, CC 141 term) nên AUPR khác bảng PPD-16 (tính theo term từng split); Fmax của checkpoint tốt khớp PPD-16/PPD-13 (MF test B 0,4871; D 0,5217).
+- Không dùng cột cụm Leiden (PPD-17) trong ablation; đã có `clusters.parquet` nếu cần hiển thị kèm.
