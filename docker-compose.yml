@@ -48,7 +48,7 @@ services:
 
   janusgraph:
     image: janusgraph/janusgraph:1.1.0
-    profiles: ["graph"]
+    profiles: ["graph", "api"]
     ports:
       - "8182:8182"
     environment:
@@ -86,6 +86,44 @@ services:
       - data_volume:/data
     entrypoint: ["python", "-m", "annotation_crawler"]
     command: ["--source", "all"]
+
+  # PPD-20 serving API. Milvus Lite runs inside the API process (PPD-12), so
+  # the only external dependency is JanusGraph.
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    profiles: ["api"]
+    working_dir: /workspace
+    environment:
+      JANUSGRAPH_URL: ws://janusgraph:8182/gremlin
+      API_DATA_ROOT: /workspace/ingestion/data
+      MILVUS_DB_PATH: /workspace/ingestion/data/processed/vector_db/milvus_lite.db
+      PREDICTIONS_DIR: /workspace/ingestion/data/processed/ablation_predictions
+      CLUSTERS_DIR: /workspace/ingestion/data/processed/clusters
+      GO_OBO_PATH: /workspace/ingestion/data/raw/sources/go-basic.obo
+      DEEPFRI_GO_PREDICTIONS: /workspace/ingestion/data/processed/deepfri_batch/go_predictions
+      DEEPFRI_MODELS_DIR: /models/deepfri/trained_models
+      TF_CPP_MIN_LOG_LEVEL: "2"
+    volumes:
+      - ./:/workspace
+      - ./models:/models:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      janusgraph:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)\"",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 volumes:
   pgdata:

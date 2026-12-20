@@ -15,6 +15,31 @@ import pandas as pd
 
 from .schema import empty_frame
 
+# Standard amino acids, kept here so the parser works without Biotite (the
+# API image installs Biopython only).
+_STANDARD_ONE_LETTER = {
+    "ALA": "A",
+    "ARG": "R",
+    "ASN": "N",
+    "ASP": "D",
+    "CYS": "C",
+    "GLN": "Q",
+    "GLU": "E",
+    "GLY": "G",
+    "HIS": "H",
+    "ILE": "I",
+    "LEU": "L",
+    "LYS": "K",
+    "MET": "M",
+    "PHE": "F",
+    "PRO": "P",
+    "SER": "S",
+    "THR": "T",
+    "TRP": "W",
+    "TYR": "Y",
+    "VAL": "V",
+}
+
 # Residue names that Biotite's one-letter lookup does not resolve.
 _EXTRA_ONE_LETTER = {
     "MSE": "M",
@@ -61,7 +86,7 @@ def is_amino_acid(residue_name: str) -> bool:
         # mmCIF names nucleotides with one letter (A, C, G, U), amino acids
         # with three letters.
         return False
-    if name in _EXTRA_ONE_LETTER:
+    if name in _STANDARD_ONE_LETTER or name in _EXTRA_ONE_LETTER:
         return True
     try:
         from biotite.structure.info import one_letter_code
@@ -77,6 +102,8 @@ def one_letter(residue_name: str) -> str:
     name = (residue_name or "").strip().upper()
     if not name:
         return "X"
+    if name in _STANDARD_ONE_LETTER:
+        return _STANDARD_ONE_LETTER[name]
     if name in _EXTRA_ONE_LETTER:
         return _EXTRA_ONE_LETTER[name]
     try:
@@ -107,9 +134,33 @@ def parse_cif(
     except Exception as exc:  # noqa: BLE001 - every file error is data, not a crash
         return ParseResult(empty_frame(), f"{type(exc).__name__}: {exc}", {})
 
+    return _finish_result(frame, meta, protein_length)
+
+
+def parse_pdb(
+    path: str | Path,
+    uniprot_id: str,
+    source: str,
+    source_id: str,
+    protein_length: int | None = None,
+) -> ParseResult:
+    """Parse one PDB file and return residue rows or an error (PPD-20 upload)."""
+
+    try:
+        arrays = _load_pdb_with_biopython(Path(path))
+        frame, meta = _residue_frame(arrays, uniprot_id, source, source_id)
+    except ParseError as exc:
+        return ParseResult(empty_frame(), str(exc), {})
+    except Exception as exc:  # noqa: BLE001 - every file error is data, not a crash
+        return ParseResult(empty_frame(), f"{type(exc).__name__}: {exc}", {})
+    return _finish_result(frame, meta, protein_length)
+
+
+def _finish_result(
+    frame: pd.DataFrame, meta: dict, protein_length: int | None
+) -> ParseResult:
     if frame.empty:
         return ParseResult(empty_frame(), "no residues in selected chain", meta)
-
     if protein_length:
         meta["sequence_mismatch"] = len(frame) != int(protein_length)
         frame["sequence_mismatch"] = meta["sequence_mismatch"]
@@ -117,6 +168,74 @@ def parse_cif(
         meta["sequence_mismatch"] = None
         frame["sequence_mismatch"] = False
     return ParseResult(frame, None, meta)
+
+
+def _load_pdb_with_biopython(path: Path) -> dict[str, np.ndarray | None]:
+    from Bio.PDB import PDBParser
+
+    try:
+        structure = PDBParser(QUIET=True).get_structure("upload", str(path))
+    except Exception as exc:  # noqa: BLE001 - parser errors are file data
+        raise ParseError(f"cannot read PDB: {exc}") from exc
+    models = list(structure)
+    if not models:
+        raise ParseError("empty PDB file")
+
+    columns: dict[str, list] = {
+        name: []
+        for name in (
+            "group",
+            "atom_name",
+            "comp_id",
+            "chain_id",
+            "seq_id",
+            "ins_code",
+            "altloc",
+            "occupancy",
+            "b_factor",
+            "x",
+            "y",
+            "z",
+        )
+    }
+    for chain in models[0]:
+        chain_id = str(chain.id).strip() or "A"
+        for residue in chain:
+            hetflag, seq_id, ins_code = residue.get_id()
+            group = "ATOM" if str(hetflag).strip() == "" else "HETATM"
+            comp_id = str(residue.get_resname()).strip()
+            for atom in residue.get_atoms():
+                x, y, z = atom.get_coord()
+                columns["group"].append(group)
+                columns["atom_name"].append(str(atom.get_name()).strip())
+                columns["comp_id"].append(comp_id)
+                columns["chain_id"].append(chain_id)
+                columns["seq_id"].append(str(seq_id))
+                columns["ins_code"].append(str(ins_code).strip() or "?")
+                columns["altloc"].append(str(atom.get_altloc()).strip() or "?")
+                columns["occupancy"].append(atom.get_occupancy())
+                columns["b_factor"].append(atom.get_bfactor())
+                columns["x"].append(float(x))
+                columns["y"].append(float(y))
+                columns["z"].append(float(z))
+    if not columns["atom_name"]:
+        raise ParseError("no atoms in PDB file")
+    arrays: dict[str, np.ndarray | None] = {
+        "model": None,
+        "group": np.asarray(columns["group"], dtype=str),
+        "atom_name": np.asarray(columns["atom_name"], dtype=str),
+        "comp_id": np.asarray(columns["comp_id"], dtype=str),
+        "chain_id": np.asarray(columns["chain_id"], dtype=str),
+        "seq_id": np.asarray(columns["seq_id"], dtype=str),
+        "ins_code": np.asarray(columns["ins_code"], dtype=str),
+        "altloc": np.asarray(columns["altloc"], dtype=str),
+        "occupancy": np.asarray(columns["occupancy"], dtype=float),
+        "b_factor": np.asarray(columns["b_factor"], dtype=float),
+        "x": np.asarray(columns["x"], dtype=float),
+        "y": np.asarray(columns["y"], dtype=float),
+        "z": np.asarray(columns["z"], dtype=float),
+    }
+    return arrays
 
 
 # --------------------------------------------------------------------------- #

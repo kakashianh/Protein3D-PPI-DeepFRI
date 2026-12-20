@@ -1,0 +1,13 @@
+# Large local data and caches are mounted at runtime, never sent to Docker.
+.git
+.gitignore
+.venv
+ingestion/.venv
+ingestion/data
+models
+graph/exports
+results
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.neurotrace
