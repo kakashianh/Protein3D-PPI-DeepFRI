@@ -35,6 +35,37 @@ def _write_json(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
+def _seed_rows(runs: list[dict]) -> list[dict]:
+    return [
+        {
+            "seed": run["seed"],
+            "val_fmax": run["val_fmax"],
+            "best_epoch": run["best_epoch"],
+            "epochs_run": run["epochs_run"],
+        }
+        for run in runs
+    ]
+
+
+def _write_metrics_json(model_dir: Path, log_dir: Path, summary: dict) -> None:
+    for target in (Path(model_dir) / "metrics.json", Path(log_dir) / "metrics.json"):
+        _write_json(target, summary)
+
+
+def _cross_check(
+    config_id: str, namespace: str, frame: pd.DataFrame, stored_predictions: Path
+) -> float:
+    """Compare retrained scores with the stored PPD-13/PPD-16 predictions."""
+
+    diff = compare_predictions(frame, load_predictions(stored_predictions))
+    if diff > 1e-5:
+        raise ValueError(
+            f"{config_id}/{namespace}: retrained predictions differ from the stored file "
+            f"(max abs diff {diff:.3g})"
+        )
+    return round(diff, 8)
+
+
 def _mean_std(values: list[float]) -> tuple[float | None, float | None]:
     clean = [float(value) for value in values if np.isfinite(value)]
     if not clean:
@@ -164,22 +195,13 @@ def run_mlp_config(
         "terms": dataset.terms,
         "min_positives": min_positives,
         "best_config": asdict(best_config),
-        "seeds": [
-            {
-                "seed": run["seed"],
-                "val_fmax": run["val_fmax"],
-                "best_epoch": run["best_epoch"],
-                "epochs_run": run["epochs_run"],
-            }
-            for run in runs
-        ],
+        "seeds": _seed_rows(runs),
         "best_seed": best_run["seed"],
         "val_fmax_mean": val_mean,
         "val_fmax_std": val_std,
         "duration_seconds": round(time.perf_counter() - started, 2),
     }
-    for target in (model_dir / "metrics.json", log_dir / "metrics.json"):
-        _write_json(target, summary)
+    _write_metrics_json(model_dir, log_dir, summary)
     return summary
 
 
@@ -234,13 +256,7 @@ def run_go_head_config(
         frames[seed] = frame
     best_run = _best_seed(runs)
 
-    stored = load_predictions(stored_predictions)
-    diff = compare_predictions(frames[best_run["seed"]], stored)
-    if diff > 1e-5:
-        raise ValueError(
-            f"{config_id}/{namespace}: retrained PPD-13 predictions differ from the stored file "
-            f"(max abs diff {diff:.3g})"
-        )
+    diff = _cross_check(config_id, namespace, frames[best_run["seed"]], stored_predictions)
 
     meta = {
         "config": config_id,
@@ -270,23 +286,14 @@ def run_go_head_config(
         "min_positives": int(saved["min_positives"]),
         "best_config": asdict(train_config),
         "source": "PPD-13 checkpoint configuration",
-        "seeds": [
-            {
-                "seed": run["seed"],
-                "val_fmax": run["val_fmax"],
-                "best_epoch": run["best_epoch"],
-                "epochs_run": run["epochs_run"],
-            }
-            for run in runs
-        ],
+        "seeds": _seed_rows(runs),
         "best_seed": best_run["seed"],
         "val_fmax_mean": val_mean,
         "val_fmax_std": val_std,
-        "cross_check_max_abs_diff": round(diff, 8),
+        "cross_check_max_abs_diff": diff,
         "duration_seconds": round(time.perf_counter() - started, 2),
     }
-    for target in (model_dir / "metrics.json", log_dir / "metrics.json"):
-        _write_json(target, summary)
+    _write_metrics_json(model_dir, log_dir, summary)
     return summary
 
 
@@ -344,13 +351,7 @@ def run_gnn_config(
         frames[seed] = frame
     best_run = _best_seed(runs)
 
-    stored = load_predictions(stored_predictions)
-    diff = compare_predictions(frames[best_run["seed"]], stored)
-    if diff > 1e-5:
-        raise ValueError(
-            f"{config_id}/{namespace}: retrained PPD-16 predictions differ from the stored file "
-            f"(max abs diff {diff:.3g})"
-        )
+    diff = _cross_check(config_id, namespace, frames[best_run["seed"]], stored_predictions)
 
     model_dir = Path(models_dir) / config_id / namespace
     meta_out = {
@@ -386,21 +387,12 @@ def run_gnn_config(
         "min_positives": min_positives,
         "best_config": asdict(train_config),
         "source": "PPD-16 checkpoint configuration",
-        "seeds": [
-            {
-                "seed": run["seed"],
-                "val_fmax": run["val_fmax"],
-                "best_epoch": run["best_epoch"],
-                "epochs_run": run["epochs_run"],
-            }
-            for run in runs
-        ],
+        "seeds": _seed_rows(runs),
         "best_seed": best_run["seed"],
         "val_fmax_mean": val_mean,
         "val_fmax_std": val_std,
-        "cross_check_max_abs_diff": round(diff, 8),
+        "cross_check_max_abs_diff": diff,
         "duration_seconds": round(time.perf_counter() - started, 2),
     }
-    for target in (model_dir / "metrics.json", log_dir / "metrics.json"):
-        _write_json(target, summary)
+    _write_metrics_json(model_dir, log_dir, summary)
     return summary

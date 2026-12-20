@@ -1,5 +1,6 @@
 # C: PPI-only (node2vec on the exported graph + MLP).
 id: C
+dataset_version: v1.0-demo100
 name: ppi-only
 feature: node2vec
 model: mlp

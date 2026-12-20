@@ -1,5 +1,6 @@
 # D: fusion (DeepFRI embedding + PPI graph, GraphSAGE of PPD-16).
 id: D
+dataset_version: v1.0-demo100
 name: fusion
 feature: deepfri+graph
 model: graphsage

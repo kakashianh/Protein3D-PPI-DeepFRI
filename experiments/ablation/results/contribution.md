@@ -31,10 +31,10 @@ Quy tắc: lấy mean Fmax trên val, trung bình 3 namespace; không dùng test
 
 | Cấu hình | Tên | Val Fmax trung bình | Val AUPR trung bình |
 | --- | --- | --- | --- |
+| D | fusion | 0.2823 | 0.1517 |
 | A | sequence-only | 0.2778 | 0.1284 |
 | B | structure-only | 0.2777 | 0.1506 |
 | C | ppi-only | 0.2732 | 0.1121 |
-| D | fusion | 0.2823 | 0.1517 |
 
 Chọn **D** cho PPD-20 (mean val Fmax = 0.2823, mean val AUPR = 0.1517).
 

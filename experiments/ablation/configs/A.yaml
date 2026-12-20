@@ -1,5 +1,6 @@
 # A: sequence-only (ESM-2 embedding + MLP).
 id: A
+dataset_version: v1.0-demo100
 name: sequence-only
 feature: esm2
 model: mlp

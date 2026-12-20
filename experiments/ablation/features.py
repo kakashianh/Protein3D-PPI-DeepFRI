@@ -122,15 +122,7 @@ def compute_esm2_embeddings(
         raise ValueError("ESM-2 embedding has non-finite values")
 
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    table = pd.DataFrame(
-        {
-            "uniprot_id": ids,
-            "embedding": [row.tolist() for row in matrix],
-            "model_name": model_name,
-        }
-    )
-    table.to_parquet(output_path, index=False)
+    _save_embedding_table(ids, matrix, output_path, model_name)
     summary = {
         "model_name": model_name,
         "model_version": f"{model_name}@{transformers.__version__}",
@@ -305,11 +297,10 @@ def train_node2vec(
             optimizer.step()
 
     matrix = in_embedding.weight.detach().numpy().astype(np.float32).copy()
-    degrees = np.zeros(num_nodes, dtype=np.int64)
-    for walk in walks:
-        for node in walk:
-            degrees[node] += 1
-    matrix[degrees == 0] = 0.0
+    active_set = set(active)
+    for node in range(num_nodes):
+        if node not in active_set:
+            matrix[node] = 0.0
     return matrix
 
 
@@ -327,6 +318,8 @@ def compute_node2vec_embeddings(
     num_nodes = int(data.num_nodes)
     if len(node_index) != num_nodes:
         raise ValueError("node_index does not match the graph node count")
+    graph = adjacency(data.edge_index, num_nodes)
+    n_isolated = sum(1 for neighbours in graph if not neighbours)
     walks = random_walks(
         data.edge_index,
         num_nodes,
@@ -347,7 +340,6 @@ def compute_node2vec_embeddings(
     )
     if not np.isfinite(matrix).all():
         raise ValueError("node2vec embedding has non-finite values")
-    degrees = np.count_nonzero(matrix, axis=1)
     _save_embedding_table(
         [str(value) for value in node_index["uniprot_id"]],
         matrix,
@@ -358,8 +350,8 @@ def compute_node2vec_embeddings(
         "model_name": "node2vec",
         "dim": int(matrix.shape[1]),
         "n_nodes": num_nodes,
-        "n_isolated_zero": int((matrix == 0).all(axis=1).sum()),
-        "n_nonzero_vectors": int((degrees > 0).sum()),
+        "n_isolated_zero": int(n_isolated),
+        "n_nonzero_vectors": int(num_nodes - n_isolated),
         "n_walks": len(walks),
         "n_pairs": len(skipgram_pairs(walks, int(params["window"]))),
         "params": params,

@@ -12,6 +12,7 @@ import yaml
 
 from .data import label_sets, load_positive_labels, load_split_map, select_terms
 from .features import (
+    NODE2VEC_DEFAULTS,
     compute_esm2_embeddings,
     compute_node2vec_embeddings,
     load_embedding_table,
@@ -59,6 +60,7 @@ def load_settings(path: Path = DEFAULT_CONFIG) -> dict:
 
 def load_configs(settings: dict) -> dict[str, dict]:
     configs = {}
+    expected_version = str(settings.get("dataset_version", ""))
     for config_id in CONFIG_IDS:
         path = Path(settings["configs_dir"]) / f"{config_id}.yaml"
         if not path.is_file():
@@ -66,8 +68,32 @@ def load_configs(settings: dict) -> dict[str, dict]:
         payload = _read_yaml(path)
         if str(payload.get("id", "")).upper() != config_id:
             raise ValueError(f"{path}: id must be {config_id}")
+        version = str(payload.get("dataset_version", ""))
+        if not expected_version or version != expected_version:
+            raise ValueError(
+                f"{path}: dataset_version {version!r} must match {expected_version!r}"
+            )
         configs[config_id] = payload
     return configs
+
+
+def _cached_meta(embedding_path: Path, expected: dict) -> dict | None:
+    """Return the cache meta only when the file exists and matches the settings."""
+
+    embedding_path = Path(embedding_path)
+    meta_path = embedding_path.parent / "meta.json"
+    if not embedding_path.is_file() or not meta_path.is_file():
+        return None
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(meta, dict):
+        return None
+    for key, value in expected.items():
+        if meta.get(key) != value:
+            return None
+    return meta
 
 
 def run_features(settings: dict, configs: dict, force: bool = False) -> dict:
@@ -75,35 +101,37 @@ def run_features(settings: dict, configs: dict, force: bool = False) -> dict:
 
     started = time.perf_counter()
     split_by_id = load_split_map(settings["splits"])
+
+    esm2_model = str(configs["A"]["esm2_model"])
     esm2_path = Path(settings["esm2_embeddings"])
-    esm2_meta = esm2_path.parent / "meta.json"
-    if force or not esm2_path.is_file() or not esm2_meta.is_file():
+    esm2 = None if force else _cached_meta(esm2_path, {"model_name": esm2_model})
+    esm2_recomputed = esm2 is None
+    if esm2 is None:
         proteins = pd.read_parquet(settings["proteins"], columns=["uniprot_id", "sequence"])
         proteins["uniprot_id"] = proteins["uniprot_id"].astype(str)
         sequences = proteins[proteins["uniprot_id"].isin(set(split_by_id))].copy()
         missing = sorted(set(split_by_id) - set(sequences["uniprot_id"]))
         if missing:
             raise ValueError(f"proteins missing sequences: {', '.join(missing[:5])}")
-        esm2 = compute_esm2_embeddings(
-            sequences,
-            esm2_path,
-            model_name=str(configs["A"]["esm2_model"]),
-        )
-    else:
-        esm2 = json.loads(esm2_meta.read_text(encoding="utf-8"))
+        esm2 = compute_esm2_embeddings(sequences, esm2_path, model_name=esm2_model)
 
+    node2vec_params = {**NODE2VEC_DEFAULTS, **(configs["C"].get("node2vec") or {})}
     node2vec_path = Path(settings["node2vec_embeddings"])
-    node2vec_meta = node2vec_path.parent / "meta.json"
-    if force or not node2vec_path.is_file() or not node2vec_meta.is_file():
+    node2vec = None if force else _cached_meta(
+        node2vec_path, {"model_name": "node2vec", "params": node2vec_params}
+    )
+    node2vec_recomputed = node2vec is None
+    if node2vec is None:
+        # MF, BP and CC exports share the same PPI nodes and edges.
         export_dir = Path(settings["graph_root"]) / f"{settings['export_prefix']}-MF"
         node2vec = compute_node2vec_embeddings(
             export_dir, node2vec_path, configs["C"].get("node2vec")
         )
-    else:
-        node2vec = json.loads(node2vec_meta.read_text(encoding="utf-8"))
     return {
         "esm2": esm2,
         "node2vec": node2vec,
+        "esm2_recomputed": esm2_recomputed,
+        "node2vec_recomputed": node2vec_recomputed,
         "duration_seconds": round(time.perf_counter() - started, 2),
     }
 
@@ -196,7 +224,15 @@ def run_report(
     namespaces: tuple[str, ...],
     seeds: tuple[int, ...],
 ) -> dict:
-    config_list = [{"id": config_id, "name": configs[config_id]["name"]} for config_id in CONFIG_IDS]
+    config_list = [
+        {
+            "id": config_id,
+            "name": configs[config_id]["name"],
+            "feature": configs[config_id].get("feature", ""),
+            "model": configs[config_id].get("model", ""),
+        }
+        for config_id in CONFIG_IDS
+    ]
     return build_report(
         config_list,
         settings["ablation_predictions"],
@@ -214,8 +250,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="PPD-19 ablation: sequence / structure / PPI / fusion.",
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--namespaces", default="MF,BP,CC")
-    parser.add_argument("--seeds", default="0,1,2")
+    parser.add_argument("--namespaces", default=None, help="Comma-separated; default from config.yaml.")
+    parser.add_argument("--seeds", default=None, help="Comma-separated; default from config.yaml.")
     commands = parser.add_subparsers(dest="command", required=True)
     features_parser = commands.add_parser("features", help="Compute ESM-2 and node2vec embeddings.")
     features_parser.add_argument(
@@ -230,14 +266,27 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _parse_list(raw, fallback) -> list:
+    values = fallback if raw is None else raw
+    if isinstance(values, str):
+        values = values.split(",")
+    return [item for item in values if str(item).strip()]
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = load_settings(args.config)
     configs = load_configs(settings)
     namespaces = tuple(
-        item.strip().upper() for item in str(args.namespaces).split(",") if item.strip()
+        str(item).strip().upper()
+        for item in _parse_list(args.namespaces, settings.get("namespaces", ["MF", "BP", "CC"]))
     )
-    seeds = tuple(int(item) for item in str(args.seeds).split(",") if item.strip())
+    seeds = tuple(
+        int(item)
+        for item in _parse_list(args.seeds, settings.get("seeds", [0, 1, 2]))
+    )
+    if not namespaces or not seeds:
+        raise ValueError("namespaces and seeds must not be empty")
     summary: dict = {}
     if args.command in ("features", "all"):
         summary["features"] = run_features(settings, configs, force=bool(args.force))

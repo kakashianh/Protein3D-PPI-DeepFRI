@@ -20,7 +20,7 @@ ingestion/.venv/Scripts/python.exe -m experiments.ablation train
 ingestion/.venv/Scripts/python.exe -m experiments.ablation report
 ```
 
-- `features`: tính ESM-2 embedding (mean pool, cắt chuỗi dài thành đoạn ≤ `max_position_embeddings - 2`) và node2vec (chiều 128, walk length 20, 10 walk/node, skip-gram, p = q = 1). Có cache; dùng `features --force` (hoặc `all --force`) để tính lại.
+- `features`: tính ESM-2 embedding (mean pool, cắt chuỗi dài thành đoạn ≤ `max_position_embeddings - 2`) và node2vec (chiều 128, walk length 20, 10 walk/node, skip-gram, p = q = 1). Có cache; cache chỉ được dùng khi `meta.json` khớp model/ tham số trong config, nếu không sẽ tự tính lại. Dùng `features --force` (hoặc `all --force`) để tính lại.
 - `train`: A/C train MLP bằng đúng code `go_head` (cùng grid `hidden {256,512} × dropout {0.2,0.5} × lr {1e-3,5e-4}`, early stopping theo val Fmax của PPD-18, seed 0/1/2); B train lại cấu hình tốt nhất của PPD-13 theo 3 seed; D train lại GraphSAGE của PPD-16 theo 3 seed. B và D kiểm tra chéo điểm dự đoán với file gốc (sai lệch tối đa < 1e-5).
 - `report`: tính Fmax/AUPR/Smin (AUPR micro) bằng `evaluation.evaluate` cho từng seed; phần tử chung là 88 protein có trong đồ thị (70 train / 10 val / 8 test) và cùng tập GO term (nhãn của split ∪ term của mọi model). Term thiếu được gán điểm 0.
 
@@ -37,6 +37,8 @@ ingestion/.venv/Scripts/python.exe -m experiments.ablation report
 
 ## Lưu ý
 
+- `--namespaces` và `--seeds` (trước subcommand, dạng `MF,BP,CC` / `0,1,2`) mặc định lấy từ `config.yaml`.
+- Mọi config `configs/{A,B,C,D}.yaml` phải có `dataset_version` khớp `config.yaml`.
 - Chỉ dùng val để chọn siêu tham số và chọn cấu hình; test chỉ báo cáo.
 - Đây là tập demo 100 protein, đồ thị rất thưa (17 cạnh vô hướng, 69/88 node bậc 0), nên kết quả chỉ minh hoạ pipeline.
 - Cần cài `transformers` (đã có trong `processing/requirements.txt`) và mạng lần đầu để tải ESM-2 8M.

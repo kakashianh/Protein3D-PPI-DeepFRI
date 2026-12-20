@@ -32,6 +32,7 @@ from experiments.ablation.report import (  # noqa: E402
     SUMMARY_COLUMNS,
     ablation_table_markdown,
     build_report,
+    contribution_markdown,
     contribution_values,
     select_best_config,
     summarize,
@@ -252,6 +253,10 @@ def test_prediction_frame_pad_and_alignment():
     broken = padded[padded["uniprot_id"] != "P2"]
     with pytest.raises(ValueError, match="protein set"):
         validate_alignment({"A": broken}, split_map, ["GO:1", "GO:2"], label_frame, "MF")
+    wrong_split = padded.copy()
+    wrong_split.loc[wrong_split["uniprot_id"] == "P2", "split"] = "val"
+    with pytest.raises(ValueError, match="protein set differs"):
+        validate_alignment({"A": wrong_split}, split_map, ["GO:1", "GO:2"], label_frame, "MF")
     with pytest.raises(ValueError, match="fixed term set misses"):
         validate_alignment(
             {"A": padded},
@@ -358,10 +363,10 @@ def _write_synthetic_dataset(tmp_path):
         "D": (0.9, 0.1),
     }
     configs = [
-        {"id": "A", "name": "sequence-only"},
-        {"id": "B", "name": "structure-only"},
-        {"id": "C", "name": "ppi-only"},
-        {"id": "D", "name": "fusion"},
+        {"id": "A", "name": "sequence-only", "feature": "esm2", "model": "mlp"},
+        {"id": "B", "name": "structure-only", "feature": "deepfri", "model": "go_head"},
+        {"id": "C", "name": "ppi-only", "feature": "node2vec", "model": "mlp"},
+        {"id": "D", "name": "fusion", "feature": "deepfri+graph", "model": "graphsage"},
     ]
     pred_dir = tmp_path / "pred"
     for config_id, (pos_score, neg_score) in scores_by_config.items():
@@ -406,6 +411,7 @@ def test_report_builds_tables_and_selects_best_on_val(tmp_path):
     assert "sequence-only" in markdown and "±" in markdown
     contribution = (results_dir / "contribution.md").read_text(encoding="utf-8")
     assert "Chọn **D**" in contribution
+    assert "ESM-2 8M embedding (mean pool)" in contribution
 
     aggregated = summarize(
         pd.DataFrame(
@@ -438,3 +444,28 @@ def test_report_builds_tables_and_selects_best_on_val(tmp_path):
     b_fmax = table.loc[(table["config"] == "B") & (table["split"] == "test"), "fmax_mean"].iloc[0]
     assert test_row["ppi_fmax"] == pytest.approx(d_fmax - b_fmax)
     assert ablation_table_markdown(table).startswith("# PPD-19")
+
+
+def test_select_best_config_uses_val_only():
+    rows = []
+    for config, val_fmax, test_fmax in (("A", 0.9, 0.1), ("B", 0.4, 0.99)):
+        for split, fmax in (("val", val_fmax), ("test", test_fmax)):
+            rows.append(
+                {
+                    "config": config,
+                    "name": config,
+                    "namespace": "MF",
+                    "split": split,
+                    "seed": 0,
+                    "model_version": "m",
+                    "fmax": fmax,
+                    "aupr": 0.5,
+                    "smin": 0.5,
+                    "n_proteins": 3,
+                    "n_terms": 3,
+                }
+            )
+    summary = summarize(pd.DataFrame(rows))
+    assert select_best_config(summary)["config"] == "A"
+    contribution = contribution_markdown(summary, [{"id": "A", "name": "a"}, {"id": "B", "name": "b"}])
+    assert "Chọn **A**" in contribution

@@ -1,5 +1,6 @@
 # B: structure-only (DeepFRI embedding + GO head of PPD-13).
 id: B
+dataset_version: v1.0-demo100
 name: structure-only
 feature: deepfri
 model: go_head

@@ -232,7 +232,6 @@ def validate_alignment(
         for split in SPLITS
     }
     term_set = {str(term) for term in fixed_terms}
-    label_ids = {str(value) for value in label_frame["uniprot_id"]}
     missing_label_terms = {
         str(term)
         for term in label_frame.loc[label_frame["uniprot_id"].astype(str).isin(set(split_map)), "go_id"]

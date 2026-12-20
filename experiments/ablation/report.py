@@ -96,25 +96,18 @@ def evaluate_predictions(
             str(term) for frame in first_frames.values() for term in frame["go_id"].unique()
         }
         fixed_terms = sorted(label_terms | model_terms)
-        padded_first = {
-            config_id: pad_predictions(
-                frame[frame["uniprot_id"].astype(str).isin(protein_set)], fixed_terms
-            )
-            for config_id, frame in first_frames.items()
-        }
-        validate_alignment(padded_first, split_map, fixed_terms, label_frame, namespace)
 
         for config in configs:
             for seed in seeds:
                 pred = load_predictions(
                     predictions_path(predictions_dir, config["id"], namespace, seed)
                 )
-                pred = pred[pred["uniprot_id"].astype(str).isin(protein_set)]
-                if set(pred["uniprot_id"].astype(str)) != protein_set:
-                    raise ValueError(
-                        f"{config['id']}/{namespace}: seed {seed} does not cover the common proteins"
-                    )
-                pred = pad_predictions(pred, fixed_terms)
+                pred = pad_predictions(
+                    pred[pred["uniprot_id"].astype(str).isin(protein_set)], fixed_terms
+                )
+                validate_alignment(
+                    {config["id"]: pred}, split_map, fixed_terms, label_frame, namespace
+                )
                 for split in ("val", "test"):
                     result = evaluate(
                         pred,
@@ -212,8 +205,8 @@ def ablation_table_markdown(summary: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
-def select_best_config(summary: pd.DataFrame) -> dict:
-    """Pick the config with the highest mean val Fmax across namespaces (val only)."""
+def rank_configs(summary: pd.DataFrame) -> list[dict]:
+    """Rank configs by mean val Fmax across namespaces (highest first; val only)."""
 
     namespaces = summary["namespace"].nunique()
     rows = []
@@ -232,11 +225,14 @@ def select_best_config(summary: pd.DataFrame) -> dict:
         )
     if not rows:
         raise ValueError("no configuration has finite val Fmax for every namespace")
-    best = rows[0]
-    for row in rows[1:]:
-        if row["val_fmax_mean"] > best["val_fmax_mean"]:
-            best = row
-    return best
+    rows.sort(key=lambda row: -row["val_fmax_mean"])
+    return rows
+
+
+def select_best_config(summary: pd.DataFrame) -> dict:
+    """Pick the config with the highest mean val Fmax across namespaces (val only)."""
+
+    return rank_configs(summary)[0]
 
 
 def contribution_values(summary: pd.DataFrame) -> pd.DataFrame:
@@ -271,10 +267,24 @@ def _signed(value: float) -> str:
     return f"{value:+.4f}"
 
 
+FEATURE_LABELS = {
+    "esm2": "ESM-2 8M embedding (mean pool)",
+    "deepfri": "DeepFRI embedding",
+    "node2vec": "node2vec trên PPI",
+    "deepfri+graph": "DeepFRI embedding + PPI (GraphSAGE)",
+}
+MODEL_LABELS = {
+    "mlp": "MLP 2 lớp",
+    "go_head": "GO head của PPD-13",
+    "graphsage": "GraphSAGE của PPD-16",
+}
+
+
 def contribution_markdown(summary: pd.DataFrame, configs: list[dict]) -> str:
-    best = select_best_config(summary)
+    ranking = rank_configs(summary)
+    best = ranking[0]
     contributions = contribution_values(summary)
-    names = {config["id"]: f"{config['id']} — {config['name']}" for config in configs}
+    names = {config["id"]: config["name"] for config in configs}
     lines = [
         "# PPD-19 — Đóng góp của nhánh cấu trúc và nhánh PPI",
         "",
@@ -285,22 +295,12 @@ def contribution_markdown(summary: pd.DataFrame, configs: list[dict]) -> str:
         "| Mã | Tên | Feature | Model |",
         "| --- | --- | --- | --- |",
     ]
-    features = {
-        "A": "ESM-2 8M embedding (mean pool)",
-        "B": "DeepFRI embedding",
-        "C": "node2vec trên PPI",
-        "D": "DeepFRI embedding + PPI (GraphSAGE)",
-    }
-    models = {
-        "A": "MLP 2 lớp",
-        "B": "GO head của PPD-13",
-        "C": "MLP 2 lớp",
-        "D": "GraphSAGE của PPD-16",
-    }
     for config in configs:
+        feature = str(config.get("feature", ""))
+        model = str(config.get("model", ""))
         lines.append(
-            f"| {config['id']} | {config['name']} | {features.get(config['id'], '')} | "
-            f"{models.get(config['id'], '')} |"
+            f"| {config['id']} | {config['name']} | {FEATURE_LABELS.get(feature, feature)} | "
+            f"{MODEL_LABELS.get(model, model)} |"
         )
     lines += [
         "",
@@ -326,11 +326,10 @@ def contribution_markdown(summary: pd.DataFrame, configs: list[dict]) -> str:
         "| Cấu hình | Tên | Val Fmax trung bình | Val AUPR trung bình |",
         "| --- | --- | --- | --- |",
     ]
-    for config_id, group in summary[summary["split"] == "val"].groupby("config", sort=False):
-        val_fmax = float(group["fmax_mean"].mean())
-        val_aupr = float(group["aupr_mean"].mean())
+    for row in ranking:
         lines.append(
-            f"| {config_id} | {names[config_id].split(' — ', 1)[-1]} | {val_fmax:.4f} | {val_aupr:.4f} |"
+            f"| {row['config']} | {names.get(row['config'], '')} | "
+            f"{row['val_fmax_mean']:.4f} | {row['val_aupr_mean']:.4f} |"
         )
     lines += [
         "",
