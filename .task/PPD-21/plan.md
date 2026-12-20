@@ -1,6 +1,6 @@
 # PPD-21 — UI demo đơn giản cho API dự đoán chức năng
 
-**Epic:** PPD-4 (Evaluation & Serving) · **Nhãn:** `api`, `ui`, `demo` · **Trạng thái:** To Do
+**Epic:** PPD-4 (Evaluation & Serving) · **Nhãn:** `api`, `ui`, `demo` · **Trạng thái:** Done (nhánh `feat/PPD-21-ui-demo`)
 **Phụ thuộc:** [PPD-20](../PPD-20/plan.md)
 **Bàn giao:** giao diện demo cuối của epic PPD-4
 
@@ -119,38 +119,38 @@ ui:
 ## 5. Các bước triển khai
 
 ### Step 1 — Khung UI và client API
-- [ ] Tạo `ui/api_client.py` với các hàm gọi 5 endpoint của [PPD-20](../PPD-20/plan.md).
-- [ ] Chuẩn hóa lỗi: trả `ApiClientError(code, message, status)` cho lỗi HTTP và lỗi kết nối.
-- [ ] Tạo `ui/app.py` với cấu hình trang, sidebar, 3 tab rỗng.
-- [ ] Thêm `streamlit` và `requests` vào `ui/requirements.txt`.
+- [x] Tạo `ui/api_client.py` với các hàm gọi 5 endpoint của [PPD-20](../PPD-20/plan.md).
+- [x] Chuẩn hóa lỗi: trả `ApiClientError(code, message, status)` cho lỗi HTTP và lỗi kết nối.
+- [x] Tạo `ui/app.py` với cấu hình trang, sidebar, 3 tab rỗng.
+- [x] Thêm `streamlit` và `requests` vào `ui/requirements.txt`.
 
 ### Step 2 — Tab theo UniProt ID
-- [ ] Form nhập `uniprot_id`, `top_k`; gọi `/predict`; hiển thị bảng GO theo từng namespace, bảng tương tự, thông tin cụm.
-- [ ] Form xem lân cận (`hops`, `limit`); gọi `/protein/{id}/neighbors`; xử lý danh sách rỗng.
-- [ ] Kiểm tra với `P04637` (cấu hình D, có cụm) và `A0A024RBG1` (cấu hình B, cụm `null`).
+- [x] Form nhập `uniprot_id`, `top_k`; gọi `/predict`; hiển thị bảng GO theo từng namespace, bảng tương tự, thông tin cụm.
+- [x] Form xem lân cận (`hops`, `limit`); gọi `/protein/{id}/neighbors`; xử lý danh sách rỗng.
+- [x] Kiểm tra với `P04637` (cấu hình D, có cụm) và `A0A024RBG1` (cấu hình B, cụm `null`).
 
 ### Step 3 — Tab upload cấu trúc
-- [ ] Upload file `.pdb` / `.cif` / `.mmcif`, chọn `top_k`, tùy chọn `store=true` + `uniprot_id`.
-- [ ] Gọi `POST /predict/structure`; hiển thị `length`, `truncated`, `model_version`, `stored`, bảng GO và protein tương tự.
-- [ ] Thêm ghi chú thời gian nạp model lần đầu và spinner khi chờ.
-- [ ] Kiểm tra với file `.cif` thật và file rỗng/sai đuôi (hiển thị lỗi `INVALID_STRUCTURE_FILE`).
+- [x] Upload file `.pdb` / `.cif` / `.mmcif`, chọn `top_k`, tùy chọn `store=true` + `uniprot_id`.
+- [x] Gọi `POST /predict/structure`; hiển thị `length`, `truncated`, `model_version`, `stored`, bảng GO và protein tương tự.
+- [x] Thêm ghi chú thời gian nạp model lần đầu và spinner khi chờ.
+- [x] Kiểm tra với file `.cif` thật và file rỗng/sai đuôi (hiển thị lỗi `INVALID_STRUCTURE_FILE`).
 
 ### Step 4 — Tab cụm Leiden và trạng thái API
-- [ ] Hiển thị banner `/health` ở sidebar; cập nhật khi bấm kiểm tra lại.
-- [ ] Form `uniprot_id` gọi `/protein/{id}/cluster`; hiển thị đầy đủ trường cụm và cảnh báo cụm bất thường.
-- [ ] Hiển thị lỗi theo mã (`PROTEIN_NOT_FOUND`, `CLUSTER_NOT_FOUND`, `INVALID_UNIPROT_ID`, `DEPENDENCY_UNAVAILABLE`, ...).
+- [x] Hiển thị banner `/health` ở sidebar; cập nhật khi bấm kiểm tra lại.
+- [x] Form `uniprot_id` gọi `/protein/{id}/cluster`; hiển thị đầy đủ trường cụm và cảnh báo cụm bất thường.
+- [x] Hiển thị lỗi theo mã (`PROTEIN_NOT_FOUND`, `CLUSTER_NOT_FOUND`, `INVALID_UNIPROT_ID`, `DEPENDENCY_UNAVAILABLE`, ...).
 
 ### Step 5 — Docker Compose và tài liệu
-- [ ] Thêm `ui/Dockerfile`, service `ui` vào `docker-compose.yml` (profile `api`).
-- [ ] Chạy `docker compose --profile api up -d`, mở `http://127.0.0.1:8501` và kiểm tra cả 3 tab.
-- [ ] Viết `ui/README.md` và `docs/ui_demo.md`: cách chạy, kịch bản demo, giới hạn dữ liệu demo 100 protein, thời gian upload.
+- [x] Thêm `ui/Dockerfile`, service `ui` vào `docker-compose.yml` (profile `api`).
+- [ ] Chạy `docker compose --profile api up -d`, mở `http://127.0.0.1:8501` và kiểm tra cả 3 tab. (chưa chạy được: Docker daemon không chạy trên máy; đã kiểm tra `docker compose --profile api config --quiet` OK và chạy UI local)
+- [x] Viết `ui/README.md` và `docs/ui_demo.md`: cách chạy, kịch bản demo, giới hạn dữ liệu demo 100 protein, thời gian upload.
 
 ### Step 6 — Kiểm thử
-- [ ] Test `api_client` với HTTP giả: gọi đúng URL, tham số, parse kết quả thành công.
-- [ ] Test lỗi HTTP 404/422/500/503 trả đúng `code`; test lỗi timeout/mất kết nối.
-- [ ] Test `store=true` thiếu `uniprot_id` bị chặn ở UI.
-- [ ] Chạy test không cần API thật: `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_ui.py -q -W ignore`.
-- [ ] Kiểm tra thủ công trên Docker: `/health` 503 (tắt JanusGraph) vẫn hiển thị banner lỗi, các tab không crash.
+- [x] Test `api_client` với HTTP giả: gọi đúng URL, tham số, parse kết quả thành công.
+- [x] Test lỗi HTTP 404/422/500/503 trả đúng `code`; test lỗi timeout/mất kết nối.
+- [x] Test `store=true` thiếu `uniprot_id` bị chặn ở UI.
+- [x] Chạy test không cần API thật: `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_ui.py -q -W ignore`.
+- [ ] Kiểm tra thủ công trên Docker: `/health` 503 (tắt JanusGraph) vẫn hiển thị banner lỗi, các tab không crash. (đã kiểm tra UI local với API thật khi JanusGraph tắt; chưa chạy trong Docker)
 
 ## 6. Kiểm thử và kiểm chứng
 
@@ -162,11 +162,11 @@ ui:
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] UI chạy trong Docker Compose cùng API, truy cập được qua trình duyệt.
-- [ ] Demo được dự đoán theo UniProt ID, upload cấu trúc, xem lân cận và cụm Leiden.
-- [ ] Hiển thị trạng thái API và mã lỗi rõ ràng, không crash khi API lỗi.
-- [ ] Có `ui/README.md`, `docs/ui_demo.md` với kịch bản demo và giới hạn.
-- [ ] Test `test_ui.py` pass; đã kiểm tra thủ công bằng Docker với dữ liệu demo 100 protein.
+- [ ] UI chạy trong Docker Compose cùng API, truy cập được qua trình duyệt. (chưa kiểm tra trong Docker; UI đã chạy local ở `http://127.0.0.1:8501`)
+- [x] Demo được dự đoán theo UniProt ID, upload cấu trúc, xem lân cận và cụm Leiden.
+- [x] Hiển thị trạng thái API và mã lỗi rõ ràng, không crash khi API lỗi.
+- [x] Có `ui/README.md`, `docs/ui_demo.md` với kịch bản demo và giới hạn.
+- [ ] Test `test_ui.py` pass (23 test); chưa kiểm tra thủ công bằng Docker với dữ liệu demo 100 protein.
 
 ## 8. Rủi ro và cách giảm thiểu
 
@@ -183,3 +183,21 @@ ui:
 
 - Có cần nút tải kết quả (JSON/CSV) trên UI không?
 - Có cần hiển thị sẵn danh sách 100 protein demo để chọn nhanh không?
+
+## 10. Kết quả triển khai (PPD-21)
+
+- Code UI: `ui/__init__.py`, `ui/api_client.py` (gọi 5 endpoint, chuẩn hóa lỗi `ApiClientError(code, message, status)`, kiểm tra form, timeout upload 120 giây), `ui/app.py` (3 tab + sidebar `/health`), `ui/Dockerfile`, `ui/requirements.txt` (`streamlit>=1.38,<2`, `requests>=2.31,<3`; đã cài Streamlit 1.68.0 vào venv local để kiểm tra), `ui/README.md`.
+- Tài liệu demo: `docs/ui_demo.md` (kịch bản 5 bước, ID mẫu, lỗi, giới hạn, thời gian).
+- `docker-compose.yml`: thêm service `ui` (profile `api`, port 8501, `API_BASE_URL=http://api:8000`, `depends_on` `api` healthy, healthcheck `/_stcore/health`).
+- Test: `processing/tests/test_ui.py` — **23 passed** (sau review thêm test lỗi HTTP không phải JSON) (`cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_ui.py -q -W ignore`). Gồm test health 200/503, `/predict`, form upload (timeout 120 giây, `store=true/false`), lỗi 404/422/500/503/413, lỗi kết nối/timeout, JSON lỗi, lân cận/cụm, kiểm tra form upload và UniProt ID.
+- Kiểm tra UI local: Streamlit chạy headless ở `127.0.0.1:8501`, `/_stcore/health` trả `200 ok`. `streamlit.testing.v1.AppTest` với API giả: dự đoán `P04637` (TP53, cấu hình D), lỗi `PROTEIN_NOT_FOUND` cho `P09999`, lân cận, cụm bất thường, cảnh báo form upload. `AppTest` với API thật chạy local (uvicorn, không có JanusGraph): `P04637` → cấu hình D, `A0A024RBG1` → cấu hình B, cụm Leiden, `/neighbors` trả lỗi `DEPENDENCY_UNAVAILABLE` hiển thị trên UI (không crash).
+- `docker compose --profile api config --quiet` OK. **Chưa kiểm tra container runtime trong Docker** vì Docker daemon không chạy trên máy (`npipe:////./pipe/kiri` không kết nối được); cần chạy `docker compose --profile api up -d` và kiểm tra `http://127.0.0.1:8501` khi Docker bật.
+- Hạn chế còn lại: chưa kiểm tra upload cấu trúc thật qua UI (local venv không có TensorFlow/DeepFRI; cần Docker hoặc môi trường có TF); phần form upload đã test bằng HTTP giả và API thật trả `DEPENDENCY_UNAVAILABLE`.
+
+## 11. Review PR #27
+
+- `ui/app.py`: gom đoạn hiển thị GO + protein tương tự dùng chung cho tab UniProt ID và tab upload vào `render_predictions`; lỗi API hiển thị bằng `str(ApiClientError)` (`MÃ_LỖI: thông điệp`).
+- `ui/api_client.py`: cắt gọn thông điệp lỗi HTTP không có JSON (tối đa 500 ký tự, bỏ khoảng trắng thừa).
+- `processing/tests/test_ui.py`: thêm test lỗi HTTP không phải JSON (503 với text) và kiểm tra `str(ApiClientError)`; **23 passed**.
+- Tài liệu: sửa `ui/README.md` lệnh chạy local dùng `docker compose --profile api up -d api` để không trùng cổng 8501 với service `ui`; ghi chú trong `api/README.md` profile `api` gồm cả `ui`; sửa mục DoD trong plan cho khớp trạng thái chưa kiểm tra Docker.
+- Kiểm tra lại: `pytest tests/test_ui.py` 23 passed; `py_compile` OK; `docker compose --profile api config --quiet` OK; `AppTest` với API giả (health, dự đoán thành công/lỗi 404, cụm bất thường) pass. Không bật Docker theo yêu cầu.

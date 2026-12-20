@@ -63,6 +63,7 @@ curl http://127.0.0.1:8000/health
 ```
 
 - `janusgraph` thuộc profile `graph` và `api`; `api` chờ `janusgraph` healthy rồi mới chạy.
+- Profile `api` giờ gồm cả service `ui` của PPD-21 (cổng 8501); nếu chỉ muốn API, chạy `docker compose --profile api up -d api`.
 - Milvus Lite chạy trong tiến trình API (PPD-12 chọn Milvus Lite thay cho Milvus server để tiết kiệm RAM), nên không có container Milvus riêng; `/health` kiểm tra file DB và số bản ghi.
 - Volume: repo mount vào `/workspace`, `models` mount vào `/models` (read-only).
 - Dừng: `docker compose --profile api down` (không xóa volume JanusGraph).
