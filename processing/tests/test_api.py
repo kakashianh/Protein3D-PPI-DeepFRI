@@ -25,6 +25,7 @@ from api.deps import (  # noqa: E402
 )
 from api.errors import ApiError  # noqa: E402
 from api.main import app  # noqa: E402
+from api.services.go_names import GoNameLookup  # noqa: E402
 from api.services.inference import InferenceService  # noqa: E402
 from parse_cif.parser import parse_pdb  # noqa: E402
 from vector_db import ProteinVectorStore  # noqa: E402
@@ -478,6 +479,21 @@ def test_cluster_endpoint(env):
         unknown = client.get("/protein/P09999/cluster")
         assert unknown.status_code == 404
         assert unknown.json()["error"]["code"] == "PROTEIN_NOT_FOUND"
+
+
+def test_go_name_lookup_ignores_typedef_and_uses_fallback(tmp_path):
+    obo = tmp_path / "go.obo"
+    obo.write_text(
+        OBO_TEXT + "\n[Typedef]\nid: part_of\nname: part of\n", encoding="utf-8"
+    )
+    fallback = tmp_path / "names.parquet"
+    pd.DataFrame(
+        [{"go_id": "GO:9999999", "go_name": "fallback term"}]
+    ).to_parquet(fallback, index=False)
+    lookup = GoNameLookup(obo, fallback)
+    assert lookup.lookup("GO:0000001") == "DNA repair"
+    assert lookup.lookup("part_of") == ""
+    assert lookup.lookup("GO:9999999") == "fallback term"
 
 
 def test_parse_pdb_returns_residues(tmp_path):

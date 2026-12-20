@@ -185,9 +185,9 @@ curl -s -X POST http://127.0.0.1:8000/predict \
 
 Thời gian đo trên Docker Desktop (CPU, image `protein3d-deepfri-api`, JanusGraph healthy):
 
-- Khởi động container đến `/health` trả 200: khoảng 22–24 giây; RAM sau khi sẵn sàng khoảng 330 MiB.
+- Khởi động container đến `/health` trả 200: khoảng 5–8 giây sau restart (khoảng 22–27 giây ở lần khởi động đầu tiên, tùy cache ổ đĩa; API nạp trước cache predictions/GO/clusters trong lúc khởi động); RAM sau khi sẵn sàng khoảng 330 MiB.
 - `GET /health`: khoảng 0,7 giây sau khi đã khởi động (kiểm tra Milvus Lite + đếm node JanusGraph).
-- `POST /predict` với `P04637`, `top_k=2`: khoảng 0,03 giây khi đã nạp cache; lần gọi đầu sau khi khởi động khoảng 5 giây (nạp pandas/parquet/OBO). Protein ngoài đồ thị `A0A024RBG1` khoảng 0,08–0,34 giây.
+- `POST /predict` với `P04637`, `top_k=2`: khoảng 0,15–0,34 giây ở lần gọi đầu sau khi khởi động (cache đã nạp sẵn), các lần sau khoảng 0,03 giây. Protein ngoài đồ thị `A0A024RBG1` khoảng 0,03–0,15 giây.
 - `GET /protein/P04637/neighbors?hops=1&limit=3`: khoảng 0,34 giây; `GET /protein/P04637/cluster`: khoảng 0,02 giây.
 - `POST /predict/structure` (`.cif` thật): lần gọi đầu khoảng 21,5 giây (nạp 3 model DeepFRI + dự đoán chuỗi 14 aa); lần sau chuỗi 269 aa khoảng 9,7 giây; file `.pdb` 20 aa khoảng 0,8 giây khi model đã nạp. RAM sau khi nạp model khoảng 700 MiB.
 

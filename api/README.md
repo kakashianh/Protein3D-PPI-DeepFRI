@@ -77,5 +77,6 @@ Xem `docs/api_examples.md` cho `curl`, response mẫu và bảng mã lỗi.
 - `POST /predict` dùng predictions PPD-19 seed 0 (cấu hình D, fallback B) cho 100 protein demo; protein thêm qua `store=true` chưa có GO predictions của D/B nên trả `go_predictions` rỗng.
 - `similar_proteins` dùng embedding MF (như PPD-12) và loại chính protein truy vấn.
 - `top_k` / `limit` tối đa 100; file upload tối đa 5 MB; upload cắt ở 1500 residue.
+- API nạp trước cache predictions, tên GO, cụm Leiden và mở Milvus Lite lúc khởi động (lỗi được ghi log và bỏ qua để `/health` vẫn trả 503 đúng nếu thiếu phụ thuộc); nhờ đó `/predict` lần đầu sau khởi động khoảng 0,15–0,34 giây, các lần sau khoảng 0,03 giây.
 - Lần gọi upload đầu tiên nạp 3 model DeepFRI (MF/BP/CC), sau đó model được cache trong tiến trình.
 - Chưa có xác thực/giới hạn tần suất (ngoài phạm vi MVP).

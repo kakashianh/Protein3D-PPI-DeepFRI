@@ -68,6 +68,12 @@ class ClusterService:
             for row in stats.itertuples(index=False)
         }
 
+    def warm(self) -> None:
+        """Load the cluster tables (used during app startup)."""
+
+        with self._lock:
+            self._load()
+
     def get(self, uniprot_id: str) -> dict | None:
         with self._lock:
             self._load()

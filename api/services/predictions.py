@@ -68,6 +68,18 @@ class PredictionService:
             self._cache[key] = grouped
         return grouped
 
+    def warm(self) -> None:
+        """Load all configured prediction files (used during app startup)."""
+
+        configs = [
+            c
+            for c in (self.settings.primary_config, self.settings.fallback_config)
+            if c
+        ]
+        for config_id in dict.fromkeys(configs):
+            for namespace in self.settings.namespaces:
+                self._grouped(config_id, namespace)
+
     def _select_config(
         self, uniprot_id: str
     ) -> dict[str, dict[str, list[dict]]]:

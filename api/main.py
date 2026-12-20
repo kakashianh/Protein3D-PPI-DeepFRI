@@ -5,12 +5,15 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .config import get_settings
+from .deps import warm_services
 from .errors import ApiError
 from .routers import health, predict, protein
 
@@ -36,10 +39,22 @@ def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
 
 
 def create_app() -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        provider = application.dependency_overrides.get(get_settings, get_settings)
+        try:
+            settings = provider()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("settings unavailable during warm-up: %s", exc)
+        else:
+            warm_services(settings)
+        yield
+
     app = FastAPI(
         title="Protein3D-PPI-DeepFRI API",
         version="0.1.0",
         description=DESCRIPTION,
+        lifespan=lifespan,
     )
 
     @app.middleware("http")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 
 from fastapi import Depends
@@ -63,3 +64,22 @@ def get_inference_service(
     settings: Settings = Depends(get_settings),
 ) -> InferenceService:
     return _inference(settings)
+
+
+logger = logging.getLogger("api")
+
+
+def warm_services(settings: Settings) -> None:
+    """Warm local caches so the first request is fast; never fail startup."""
+
+    steps = (
+        ("milvus", _vector_store, lambda service: service.health()),
+        ("predictions", _predictions, lambda service: service.warm()),
+        ("clusters", _clusters, lambda service: service.warm()),
+        ("inference", _inference, lambda service: None),
+    )
+    for name, factory, action in steps:
+        try:
+            action(factory(settings))
+        except Exception as exc:  # noqa: BLE001 - health reports missing deps
+            logger.warning("warm-up skipped for %s: %s", name, exc)
