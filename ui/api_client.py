@@ -112,10 +112,10 @@ class ApiClient:
                     str(error.get("message") or "API error"),
                     response.status_code,
                 )
-            detail = getattr(response, "text", "") or f"HTTP {response.status_code}"
+            detail = (getattr(response, "text", "") or "").strip()
             raise ApiClientError(
                 f"HTTP_{response.status_code}",
-                str(detail),
+                (detail or f"HTTP {response.status_code}")[:500],
                 response.status_code,
             )
 

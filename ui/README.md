@@ -17,10 +17,10 @@ Cài phụ thuộc UI (dùng chung venv với project):
 ingestion/.venv/Scripts/python.exe -m pip install -r ui/requirements.txt
 ```
 
-Cần API PPD-20 chạy trước (xem `api/README.md`):
+Cần API PPD-20 chạy trước (xem `api/README.md`). Chỉ bật service `api` để tránh trùng cổng 8501 với Streamlit local:
 
 ```bash
-docker compose --profile api up -d
+docker compose --profile api up -d api
 ingestion/.venv/Scripts/python.exe -m streamlit run ui/app.py --server.address 127.0.0.1 --server.port 8501
 ```
 

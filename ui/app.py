@@ -41,7 +41,7 @@ def fetch_health(base_url: str) -> tuple[dict | None, dict | None]:
 
 
 def show_api_error(exc: ApiClientError) -> None:
-    st.error(f"{exc.code}: {exc.message}")
+    st.error(str(exc))
 
 
 def render_go(go_predictions: list[dict]) -> None:
@@ -86,6 +86,13 @@ def render_similar(rows: list[dict]) -> None:
         ],
         hide_index=True,
     )
+
+
+def render_predictions(result: dict) -> None:
+    st.markdown("### Nhãn GO dự đoán")
+    render_go(result.get("go_predictions") or [])
+    st.markdown("### Protein tương tự")
+    render_similar(result.get("similar_proteins") or [])
 
 
 def render_cluster(cluster: dict | None) -> None:
@@ -194,10 +201,7 @@ def main() -> None:
                         f"{result.get('gene_name') or 'không rõ tên gene'} "
                         f"({result.get('model_version', '')})"
                     )
-                    st.markdown("### Nhãn GO dự đoán")
-                    render_go(result.get("go_predictions") or [])
-                    st.markdown("### Protein tương tự")
-                    render_similar(result.get("similar_proteins") or [])
+                    render_predictions(result)
                     st.markdown("### Cụm Leiden")
                     render_cluster(result.get("cluster"))
 
@@ -311,10 +315,7 @@ def main() -> None:
                             f"model_version: {result.get('model_version', '?')} · "
                             f"stored: {result.get('stored')}"
                         )
-                        st.markdown("### Nhãn GO dự đoán")
-                        render_go(result.get("go_predictions") or [])
-                        st.markdown("### Protein tương tự")
-                        render_similar(result.get("similar_proteins") or [])
+                        render_predictions(result)
 
     with tab_cluster:
         st.subheader("Cụm Leiden")

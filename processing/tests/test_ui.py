@@ -129,6 +129,19 @@ def test_http_error_without_error_object_falls_back_to_status_code():
     assert exc_info.value.status == 502
 
 
+def test_non_json_error_response_uses_text_and_str_format():
+    client, _ = _client(
+        FakeResponse(503, ValueError("no json"), text="  Service Unavailable  ")
+    )
+
+    with pytest.raises(ApiClientError) as exc_info:
+        client.predict("P04637", 2)
+
+    assert exc_info.value.code == "HTTP_503"
+    assert exc_info.value.message == "Service Unavailable"
+    assert str(exc_info.value) == "HTTP_503: Service Unavailable"
+
+
 def test_invalid_json_success_raises_invalid_response():
     client, _ = _client(FakeResponse(200, ValueError("no json"), text="oops"))
 

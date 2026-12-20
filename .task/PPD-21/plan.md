@@ -166,7 +166,7 @@ ui:
 - [x] Demo được dự đoán theo UniProt ID, upload cấu trúc, xem lân cận và cụm Leiden.
 - [x] Hiển thị trạng thái API và mã lỗi rõ ràng, không crash khi API lỗi.
 - [x] Có `ui/README.md`, `docs/ui_demo.md` với kịch bản demo và giới hạn.
-- [x] Test `test_ui.py` pass; đã kiểm tra thủ công bằng Docker với dữ liệu demo 100 protein.
+- [ ] Test `test_ui.py` pass (23 test); chưa kiểm tra thủ công bằng Docker với dữ liệu demo 100 protein.
 
 ## 8. Rủi ro và cách giảm thiểu
 
@@ -189,7 +189,15 @@ ui:
 - Code UI: `ui/__init__.py`, `ui/api_client.py` (gọi 5 endpoint, chuẩn hóa lỗi `ApiClientError(code, message, status)`, kiểm tra form, timeout upload 120 giây), `ui/app.py` (3 tab + sidebar `/health`), `ui/Dockerfile`, `ui/requirements.txt` (`streamlit>=1.38,<2`, `requests>=2.31,<3`; đã cài Streamlit 1.68.0 vào venv local để kiểm tra), `ui/README.md`.
 - Tài liệu demo: `docs/ui_demo.md` (kịch bản 5 bước, ID mẫu, lỗi, giới hạn, thời gian).
 - `docker-compose.yml`: thêm service `ui` (profile `api`, port 8501, `API_BASE_URL=http://api:8000`, `depends_on` `api` healthy, healthcheck `/_stcore/health`).
-- Test: `processing/tests/test_ui.py` — **22 passed** (`cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_ui.py -q -W ignore`). Gồm test health 200/503, `/predict`, form upload (timeout 120 giây, `store=true/false`), lỗi 404/422/500/503/413, lỗi kết nối/timeout, JSON lỗi, lân cận/cụm, kiểm tra form upload và UniProt ID.
+- Test: `processing/tests/test_ui.py` — **23 passed** (sau review thêm test lỗi HTTP không phải JSON) (`cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_ui.py -q -W ignore`). Gồm test health 200/503, `/predict`, form upload (timeout 120 giây, `store=true/false`), lỗi 404/422/500/503/413, lỗi kết nối/timeout, JSON lỗi, lân cận/cụm, kiểm tra form upload và UniProt ID.
 - Kiểm tra UI local: Streamlit chạy headless ở `127.0.0.1:8501`, `/_stcore/health` trả `200 ok`. `streamlit.testing.v1.AppTest` với API giả: dự đoán `P04637` (TP53, cấu hình D), lỗi `PROTEIN_NOT_FOUND` cho `P09999`, lân cận, cụm bất thường, cảnh báo form upload. `AppTest` với API thật chạy local (uvicorn, không có JanusGraph): `P04637` → cấu hình D, `A0A024RBG1` → cấu hình B, cụm Leiden, `/neighbors` trả lỗi `DEPENDENCY_UNAVAILABLE` hiển thị trên UI (không crash).
 - `docker compose --profile api config --quiet` OK. **Chưa kiểm tra container runtime trong Docker** vì Docker daemon không chạy trên máy (`npipe:////./pipe/kiri` không kết nối được); cần chạy `docker compose --profile api up -d` và kiểm tra `http://127.0.0.1:8501` khi Docker bật.
 - Hạn chế còn lại: chưa kiểm tra upload cấu trúc thật qua UI (local venv không có TensorFlow/DeepFRI; cần Docker hoặc môi trường có TF); phần form upload đã test bằng HTTP giả và API thật trả `DEPENDENCY_UNAVAILABLE`.
+
+## 11. Review PR #27
+
+- `ui/app.py`: gom đoạn hiển thị GO + protein tương tự dùng chung cho tab UniProt ID và tab upload vào `render_predictions`; lỗi API hiển thị bằng `str(ApiClientError)` (`MÃ_LỖI: thông điệp`).
+- `ui/api_client.py`: cắt gọn thông điệp lỗi HTTP không có JSON (tối đa 500 ký tự, bỏ khoảng trắng thừa).
+- `processing/tests/test_ui.py`: thêm test lỗi HTTP không phải JSON (503 với text) và kiểm tra `str(ApiClientError)`; **23 passed**.
+- Tài liệu: sửa `ui/README.md` lệnh chạy local dùng `docker compose --profile api up -d api` để không trùng cổng 8501 với service `ui`; ghi chú trong `api/README.md` profile `api` gồm cả `ui`; sửa mục DoD trong plan cho khớp trạng thái chưa kiểm tra Docker.
+- Kiểm tra lại: `pytest tests/test_ui.py` 23 passed; `py_compile` OK; `docker compose --profile api config --quiet` OK; `AppTest` với API giả (health, dự đoán thành công/lỗi 404, cụm bất thường) pass. Không bật Docker theo yêu cầu.
