@@ -1,0 +1,18 @@
+# D: fusion (DeepFRI embedding + PPI graph, GraphSAGE of PPD-16).
+id: D
+dataset_version: v1.0-demo100
+name: fusion
+feature: deepfri+graph
+model: graphsage
+model_version: ablation-D-graphsage-0.1
+gnn:
+  model: graphsage
+  hidden: 128
+  dropout: 0.2
+  lr: 0.001
+  weight_decay: 0.00001
+  epochs: 200
+  patience: 20
+  heads: 4
+  pos_weight_cap: 20.0
+  min_positives: 3
