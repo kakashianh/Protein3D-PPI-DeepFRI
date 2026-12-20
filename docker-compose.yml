@@ -37,7 +37,6 @@ services:
     command: ["version"]
 
   deepfri:
-    image: protein3d-deepfri:0.2
     build: ./docker/deepfri
     profiles: ["tools"]
     working_dir: /workspace
