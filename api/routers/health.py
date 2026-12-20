@@ -21,6 +21,7 @@ router = APIRouter(tags=["health"])
         "Returns 200 when Milvus Lite and JanusGraph are reachable. "
         "Returns 503 with code DEPENDENCY_UNAVAILABLE otherwise."
     ),
+    responses={503: {"description": "DEPENDENCY_UNAVAILABLE"}},
 )
 def health(
     vectors: VectorStoreService = Depends(get_vector_service),

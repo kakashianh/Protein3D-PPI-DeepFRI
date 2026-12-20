@@ -10,7 +10,7 @@ import pandas as pd
 from ..config import Settings
 from ..errors import ApiError
 
-CLUSTER_COLUMNS = ("cluster_id", "uniprot_id", "gene_name", "degree", "has_disease_gene")
+CLUSTER_COLUMNS = ("cluster_id", "uniprot_id", "degree", "has_disease_gene")
 STATS_COLUMNS = (
     "cluster_id",
     "size",
@@ -50,7 +50,6 @@ class ClusterService:
         self._clusters = {
             str(row.uniprot_id): {
                 "cluster_id": int(row.cluster_id),
-                "gene_name": str(row.gene_name or ""),
                 "degree": int(row.degree),
                 "has_disease_gene": bool(row.has_disease_gene),
             }

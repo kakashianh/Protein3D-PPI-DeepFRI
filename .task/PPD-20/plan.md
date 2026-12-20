@@ -188,7 +188,7 @@ docker-compose.yml
 - Thêm `parse_pdb` vào `processing/parse_cif/parser.py` (Biopython, dùng lại `_residue_frame`); parser có bảng 20 amino acid chuẩn nội bộ để chạy được khi image API chỉ có Biopython (không cần Biotite).
 - `docker-compose.yml`: thêm service `api` (profile `api`, port 8000, healthcheck `/health`, `depends_on` JanusGraph healthy, mount repo + `models` read-only); `janusgraph` thuộc profile `graph` và `api`. Không thêm container Milvus vì PPD-12 dùng Milvus Lite chạy trong tiến trình API (tiết kiệm RAM); `/health` kiểm tra file DB Milvus Lite. Thêm `.dockerignore` để không gửi `ingestion/data`, `models`, `.venv` vào build context.
 - Image API: Python 3.11 + FastAPI 0.115.6 + `tensorflow-cpu==2.15.1` (Keras 2, tương thích model DeepFRI; TF 2.13.1 xung đột `typing-extensions` với FastAPI) + `pymilvus==2.5.10` (protobuf 4.x cho TF) + `milvus-lite==3.2.2` + `pyarrow==16.1.0`.
-- Kiểm thử tự động: `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_api.py tests/test_parse_cif_parser.py -q -W ignore` → 34 passed.
+- Kiểm thử tự động: `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_api.py tests/test_parse_cif_parser.py -q -W ignore` → 37 passed (sau review bổ sung test không trộn cấu hình D/B, cắt chuỗi upload, lỗi 500, PDB nhiều model/HETATM).
 - Chạy Docker thật (`docker compose --profile api up -d` với JanusGraph healthy, 15.987 protein, Milvus Lite 300 bản ghi):
   - Khởi động đến `/health` 200: ~22–24 giây; RAM ~330 MiB khi rảnh, ~700 MiB sau khi nạp model DeepFRI.
   - `GET /health` 200 (~0,7 giây): Milvus ok 300 bản ghi, JanusGraph ok 15.987 protein.

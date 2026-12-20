@@ -68,19 +68,33 @@ class PredictionService:
             self._cache[key] = grouped
         return grouped
 
+    def _select_config(
+        self, uniprot_id: str
+    ) -> dict[str, dict[str, list[dict]]]:
+        """Return grouped predictions of the first config that has the protein."""
+
+        configs = [
+            c
+            for c in (self.settings.primary_config, self.settings.fallback_config)
+            if c
+        ]
+        for config_id in dict.fromkeys(configs):
+            grouped = {
+                namespace: self._grouped(config_id, namespace)
+                for namespace in self.settings.namespaces
+            }
+            if any(uniprot_id in grouped[namespace] for namespace in grouped):
+                return grouped
+        return {}
+
     def for_protein(self, uniprot_id: str, top_k: int) -> tuple[list[dict], str | None]:
         """Return up to ``top_k`` GO terms per namespace and their model version."""
 
         results: list[dict] = []
         model_version: str | None = None
-        configs = [c for c in (self.settings.primary_config, self.settings.fallback_config) if c]
+        grouped = self._select_config(uniprot_id)
         for namespace in self.settings.namespaces:
-            entries: list[dict] | None = None
-            for config_id in configs:
-                candidate = self._grouped(config_id, namespace).get(uniprot_id)
-                if candidate:
-                    entries = candidate
-                    break
+            entries = grouped.get(namespace, {}).get(uniprot_id)
             if not entries:
                 continue
             ranked = sorted(entries, key=lambda item: (-item["score"], item["go_id"]))

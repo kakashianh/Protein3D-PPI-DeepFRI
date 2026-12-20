@@ -61,12 +61,12 @@ def create_app() -> FastAPI:
         return response
 
     @app.exception_handler(ApiError)
-    async def handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
+    async def handle_api_error(_request: Request, exc: ApiError) -> JSONResponse:
         return _error_response(exc.status_code, exc.code, exc.message)
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(
-        request: Request, exc: RequestValidationError
+        _request: Request, exc: RequestValidationError
     ) -> JSONResponse:
         messages = []
         for error in exc.errors():
@@ -83,14 +83,17 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_error(
-        request: Request, exc: StarletteHTTPException
+        _request: Request, exc: StarletteHTTPException
     ) -> JSONResponse:
         codes = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 422: "INVALID_REQUEST"}
-        code = codes.get(exc.status_code, "INTERNAL_ERROR" if exc.status_code >= 500 else "REQUEST_ERROR")
+        if exc.status_code >= 500:
+            code = "INTERNAL_ERROR"
+        else:
+            code = codes.get(exc.status_code, "REQUEST_ERROR")
         return _error_response(exc.status_code, code, str(exc.detail))
 
     @app.exception_handler(Exception)
-    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    async def handle_unexpected_error(_request: Request, exc: Exception) -> JSONResponse:
         logger.exception("unhandled error: %s", exc)
         return _error_response(500, "INTERNAL_ERROR", "Unexpected server error")
 

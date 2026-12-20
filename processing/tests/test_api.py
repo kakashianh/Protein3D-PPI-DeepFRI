@@ -17,7 +17,12 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from api.config import Settings  # noqa: E402
-from api.deps import get_graph_service, get_inference_service, get_settings  # noqa: E402
+from api.deps import (  # noqa: E402
+    get_cluster_service,
+    get_graph_service,
+    get_inference_service,
+    get_settings,
+)
 from api.errors import ApiError  # noqa: E402
 from api.main import app  # noqa: E402
 from api.services.inference import InferenceService  # noqa: E402
@@ -253,14 +258,22 @@ class _FakeGraph:
 
 
 @contextmanager
-def _client(settings, graph=None, inference=None):
+def _client(
+    settings,
+    graph=None,
+    inference=None,
+    clusters=None,
+    raise_server_exceptions=True,
+):
     app.dependency_overrides.clear()
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_graph_service] = lambda: graph or _FakeGraph()
     if inference is not None:
         app.dependency_overrides[get_inference_service] = lambda: inference
+    if clusters is not None:
+        app.dependency_overrides[get_cluster_service] = lambda: clusters
     try:
-        with TestClient(app) as client:
+        with TestClient(app, raise_server_exceptions=raise_server_exceptions) as client:
             yield client
     finally:
         app.dependency_overrides.clear()
@@ -356,6 +369,23 @@ def test_predict_falls_back_to_structure_only_config(env):
         assert len(body["go_predictions"]) == 3
         assert body["go_predictions"][0]["score"] == pytest.approx(0.6)
         assert body["cluster"] is None
+
+
+def test_predict_does_not_mix_primary_and_fallback_namespaces(env):
+    _write_predictions(
+        env,
+        "D",
+        "MF",
+        [("P00002", "GO:0000003", 0.95, "MF", "train", "ablation-D-graphsage-0.1")],
+    )
+    with _client(env) as client:
+        response = client.post("/predict", json={"uniprot_id": "P00002", "top_k": 5})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["model_version"] == "ablation-D-graphsage-0.1"
+        assert [(item["namespace"], item["go_id"]) for item in body["go_predictions"]] == [
+            ("MF", "GO:0000003")
+        ]
 
 
 def test_predict_without_predictions_returns_empty_list(env):
@@ -462,6 +492,28 @@ def test_parse_pdb_returns_residues(tmp_path):
     bad.write_text("not a structure", encoding="utf-8")
     assert parse_pdb(bad, "UPLOAD", "upload", "bad.pdb").error
 
+    multi = tmp_path / "multi.pdb"
+    multi.write_text(
+        "\n".join(
+            [
+                "MODEL        1",
+                "ATOM      1  CA  ALA A   1       1.000   0.000   0.000  1.00 10.00           C",
+                "HETATM    2  O   HOH A   2       2.000   0.000   0.000  1.00 10.00           O",
+                "ENDMDL",
+                "MODEL        2",
+                "ATOM      3  CA  GLY A   1      50.000   0.000   0.000  1.00 10.00           C",
+                "ENDMDL",
+                "END",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    model = parse_pdb(multi, "UPLOAD", "upload", "multi.pdb")
+    assert model.error is None
+    assert model.frame["residue_one_letter"].tolist() == ["A"]
+    assert model.frame["ca_x"].tolist() == [pytest.approx(1.0)]
+
 
 def test_structure_upload_valid_pdb_and_cif(env):
     inference = InferenceService(env, predictor_factory=_FakePredictor)
@@ -487,6 +539,20 @@ def test_structure_upload_valid_pdb_and_cif(env):
             assert {item["namespace"] for item in body["go_predictions"]} == {"MF", "BP", "CC"}
             assert body["go_predictions"][0]["name"] == "DNA repair"
             assert len(body["similar_proteins"]) == 1
+
+
+def test_structure_upload_truncates_long_sequence(env):
+    short = dataclasses.replace(env, max_length=2)
+    inference = InferenceService(short, predictor_factory=_FakePredictor)
+    with _client(short, inference=inference) as client:
+        response = client.post(
+            "/predict/structure",
+            files={"file": ("sample.pdb", PDB_TEXT.encode("utf-8"), "chemical/x-pdb")},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["length"] == 2
+        assert body["truncated"] is True
 
 
 def test_structure_upload_store_requires_uniprot_id_and_stores(env):
@@ -554,6 +620,19 @@ def test_structure_upload_errors(env, tmp_path):
         assert bad_top_k.status_code == 422
 
 
+def test_unexpected_error_returns_500_envelope(env):
+    class _BrokenClusters:
+        def get(self, uniprot_id):
+            raise RuntimeError("boom")
+
+    with _client(
+        env, clusters=_BrokenClusters(), raise_server_exceptions=False
+    ) as client:
+        response = client.get("/protein/P00001/cluster")
+        assert response.status_code == 500
+        assert response.json()["error"]["code"] == "INTERNAL_ERROR"
+
+
 def test_openapi_lists_all_endpoints(env):
     with _client(env) as client:
         response = client.get("/openapi.json")
@@ -567,6 +646,5 @@ def test_openapi_lists_all_endpoints(env):
             "/protein/{uniprot_id}/neighbors",
             "/protein/{uniprot_id}/cluster",
         } <= paths
-        assert "/predict" in schema["paths"]
         assert "post" in schema["paths"]["/predict"]
         assert "get" in schema["paths"]["/protein/{uniprot_id}/cluster"]
