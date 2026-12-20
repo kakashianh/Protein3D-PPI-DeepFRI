@@ -17,3 +17,6 @@ python-louvain>=0.16,<1
 networkx>=3.0,<4
 matplotlib>=3.8,<4
 transformers>=4.40,<5
+fastapi>=0.110,<1
+uvicorn>=0.27,<1
+python-multipart>=0.0.9,<1

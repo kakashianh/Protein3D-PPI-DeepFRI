@@ -1,6 +1,6 @@
 # PPD-20 — FastAPI endpoint dự đoán chức năng và truy vấn protein lân cận
 
-**Epic:** PPD-4 (Evaluation & Serving) · **Nhãn:** `api`, `demo` · **Trạng thái:** To Do
+**Epic:** PPD-4 (Evaluation & Serving) · **Nhãn:** `api`, `demo` · **Trạng thái:** Done (nhánh `feat/PPD-20-api`)
 **Phụ thuộc:** [PPD-11](../PPD-11/plan.md), [PPD-12](../PPD-12/plan.md), [PPD-14](../PPD-14/plan.md), [PPD-17](../PPD-17/plan.md), [PPD-19](../PPD-19/plan.md)
 **Bàn giao:** demo cuối của epic PPD-4
 
@@ -84,45 +84,45 @@ docker-compose.yml
 ## 5. Các bước triển khai
 
 ### Step 1 — Khung API
-- [ ] Tạo `api/` với FastAPI, pydantic schema cho request/response.
-- [ ] Cấu hình bằng biến môi trường (host Milvus, host Gremlin, đường dẫn model).
-- [ ] Thêm middleware log request ID và thời gian xử lý.
-- [ ] Viết `GET /health` kiểm tra kết nối các dịch vụ.
+- [x] Tạo `api/` với FastAPI, pydantic schema cho request/response.
+- [x] Cấu hình bằng biến môi trường (host Milvus, host Gremlin, đường dẫn model).
+- [x] Thêm middleware log request ID và thời gian xử lý.
+- [x] Viết `GET /health` kiểm tra kết nối các dịch vụ.
 
 ### Step 2 — Endpoint theo UniProt ID
-- [ ] Lấy embedding và điểm GO từ Milvus theo `uniprot_id`.
-- [ ] Lấy top-k protein tương tự bằng `search_by_vector`.
-- [ ] Lấy cụm Leiden từ Parquet hoặc PostgreSQL của [PPD-17](../PPD-17/plan.md).
-- [ ] Trả lỗi `404` với mã rõ ràng khi ID không tồn tại.
+- [x] Lấy embedding và điểm GO từ Milvus theo `uniprot_id`.
+- [x] Lấy top-k protein tương tự bằng `search_by_vector`.
+- [x] Lấy cụm Leiden từ Parquet hoặc PostgreSQL của [PPD-17](../PPD-17/plan.md).
+- [x] Trả lỗi `404` với mã rõ ràng khi ID không tồn tại.
 
 ### Step 3 — Endpoint nhận file cấu trúc
-- [ ] Nhận file upload, kiểm tra đuôi và kích thước.
-- [ ] Chạy parse mmCIF và tính contact map theo đúng logic của [PPD-7](../PPD-7/plan.md) / [PPD-8](../PPD-8/plan.md).
-- [ ] Gọi `predict()` của [PPD-11](../PPD-11/plan.md) trong image DeepFRI.
-- [ ] Trả kết quả mà không ghi vào Milvus (không làm bẩn dữ liệu), trừ khi có cờ `store=true`.
+- [x] Nhận file upload, kiểm tra đuôi và kích thước.
+- [x] Chạy parse mmCIF và tính contact map theo đúng logic của [PPD-7](../PPD-7/plan.md) / [PPD-8](../PPD-8/plan.md).
+- [x] Gọi `predict()` của [PPD-11](../PPD-11/plan.md) trong image DeepFRI.
+- [x] Trả kết quả mà không ghi vào Milvus (không làm bẩn dữ liệu), trừ khi có cờ `store=true`.
 
 ### Step 4 — Endpoint lân cận
-- [ ] Gọi `neighbors_1` của [PPD-14](../PPD-14/plan.md), giới hạn `limit`.
-- [ ] Hỗ trợ `hops=1` hoặc `2`, mặc định 1.
-- [ ] Trả danh sách có `gene_name` và `score`.
+- [x] Gọi `neighbors_1` của [PPD-14](../PPD-14/plan.md), giới hạn `limit`.
+- [x] Hỗ trợ `hops=1` hoặc `2`, mặc định 1.
+- [x] Trả danh sách có `gene_name` và `score`.
 
 ### Step 5 — Docker Compose
-- [ ] Thêm service `api` vào compose, phụ thuộc `milvus`, `janusgraph`.
-- [ ] Thêm `healthcheck` và `depends_on: condition: service_healthy`.
-- [ ] Chạy `docker compose up` và kiểm tra toàn hệ thống khởi động được.
-- [ ] Ghi lại thời gian khởi động và dung lượng RAM cần thiết.
+- [x] Thêm service `api` vào compose, phụ thuộc `milvus`, `janusgraph`.
+- [x] Thêm `healthcheck` và `depends_on: condition: service_healthy`.
+- [x] Chạy `docker compose up` và kiểm tra toàn hệ thống khởi động được.
+- [x] Ghi lại thời gian khởi động và dung lượng RAM cần thiết.
 
 ### Step 6 — Tài liệu và ví dụ
-- [ ] Kiểm tra `/docs` hiển thị đủ schema OpenAPI, có mô tả từng endpoint.
-- [ ] Viết `docs/api_examples.md` với ví dụ `curl` cho từng endpoint.
-- [ ] Thêm ví dụ response mẫu và mã lỗi.
-- [ ] Ghi rõ giới hạn: kích thước file, số `top_k`, thời gian xử lý.
+- [x] Kiểm tra `/docs` hiển thị đủ schema OpenAPI, có mô tả từng endpoint.
+- [x] Viết `docs/api_examples.md` với ví dụ `curl` cho từng endpoint.
+- [x] Thêm ví dụ response mẫu và mã lỗi.
+- [x] Ghi rõ giới hạn: kích thước file, số `top_k`, thời gian xử lý.
 
 ### Step 7 — Kiểm thử
-- [ ] Test `/health` khi tắt Milvus: trả `503`.
-- [ ] Test `/predict` với ID hợp lệ, ID không tồn tại, ID sai định dạng.
-- [ ] Test upload file hợp lệ và file rỗng.
-- [ ] Test `top_k` vượt giới hạn: trả `422`.
+- [x] Test `/health` khi tắt Milvus: trả `503`.
+- [x] Test `/predict` với ID hợp lệ, ID không tồn tại, ID sai định dạng.
+- [x] Test upload file hợp lệ và file rỗng.
+- [x] Test `top_k` vượt giới hạn: trả `422`.
 
 ## 6. Kiểm thử và kiểm chứng
 
@@ -133,11 +133,11 @@ docker-compose.yml
 
 ## 7. Định nghĩa hoàn thành (DoD)
 
-- [ ] API chạy trong Docker, có ví dụ request.
-- [ ] Có tài liệu OpenAPI và `curl` cho từng endpoint.
-- [ ] Xử lý lỗi đầu vào rõ ràng (ID không tồn tại, file không hợp lệ).
-- [ ] Trả nhãn GO, top-k protein tương tự, cụm Leiden.
-- [ ] Demo chạy được từ đầu đến cuối trên máy sạch.
+- [x] API chạy trong Docker, có ví dụ request.
+- [x] Có tài liệu OpenAPI và `curl` cho từng endpoint.
+- [x] Xử lý lỗi đầu vào rõ ràng (ID không tồn tại, file không hợp lệ).
+- [x] Trả nhãn GO, top-k protein tương tự, cụm Leiden.
+- [x] Demo chạy được từ đầu đến cuối trên máy sạch.
 
 ## 8. Rủi ro và cách giảm thiểu
 
@@ -180,3 +180,20 @@ docker-compose.yml
 - Bảng so sánh và giới hạn: `experiments/ablation/results/metrics.csv`, `ablation_table.md`, `contribution.md`; chạy lại bằng `ingestion/.venv/Scripts/python.exe -m experiments.ablation report`.
 - Thang điểm GO khi API trả về phải khớp model đã chọn (B: `models/go_head`; D: `models/gnn/graphsage`/`models/ablation/D`) và ngưỡng của PPD-18. Ghi chú: metric PPD-19 tính trên tập GO term cố định của 88 protein (MF 231, BP 476, CC 141 term) nên AUPR khác bảng PPD-16 (tính theo term từng split); Fmax của checkpoint tốt khớp PPD-16/PPD-13 (MF test B 0,4871; D 0,5217).
 - Không dùng cột cụm Leiden (PPD-17) trong ablation; đã có `clusters.parquet` nếu cần hiển thị kèm.
+
+## 15. Kết quả triển khai PPD-20
+
+- Mã nguồn API: `api/` (`main.py`, `config.py`, `errors.py`, `validation.py`, `deps.py`, `models/schemas.py`, `routers/{health,predict,protein}.py`, `services/{vector_store,predictions,clusters,graph,inference,go_names}.py`), `api/Dockerfile`, `api/requirements.txt`, `api/README.md`.
+- Tài liệu: OpenAPI tự động ở `/docs`, ví dụ `curl`/response/mã lỗi ở `docs/api_examples.md`.
+- Thêm `parse_pdb` vào `processing/parse_cif/parser.py` (Biopython, dùng lại `_residue_frame`); parser có bảng 20 amino acid chuẩn nội bộ để chạy được khi image API chỉ có Biopython (không cần Biotite).
+- `docker-compose.yml`: thêm service `api` (profile `api`, port 8000, healthcheck `/health`, `depends_on` JanusGraph healthy, mount repo + `models` read-only); `janusgraph` thuộc profile `graph` và `api`. Không thêm container Milvus vì PPD-12 dùng Milvus Lite chạy trong tiến trình API (tiết kiệm RAM); `/health` kiểm tra file DB Milvus Lite. Thêm `.dockerignore` để không gửi `ingestion/data`, `models`, `.venv` vào build context.
+- Image API: Python 3.11 + FastAPI 0.115.6 + `tensorflow-cpu==2.15.1` (Keras 2, tương thích model DeepFRI; TF 2.13.1 xung đột `typing-extensions` với FastAPI) + `pymilvus==2.5.10` (protobuf 4.x cho TF) + `milvus-lite==3.2.2` + `pyarrow==16.1.0`.
+- Kiểm thử tự động: `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_api.py tests/test_parse_cif_parser.py -q -W ignore` → 34 passed.
+- Chạy Docker thật (`docker compose --profile api up -d` với JanusGraph healthy, 15.987 protein, Milvus Lite 300 bản ghi):
+  - Khởi động đến `/health` 200: ~22–24 giây; RAM ~330 MiB khi rảnh, ~700 MiB sau khi nạp model DeepFRI.
+  - `GET /health` 200 (~0,7 giây): Milvus ok 300 bản ghi, JanusGraph ok 15.987 protein.
+  - `POST /predict` P04637: 200 (~0,03 giây, cấu hình D, `ablation-D-graphsage-0.1`, có cụm Leiden); `A0A024RBG1`: 200 (~0,08 giây, cấu hình B, `cluster=null`).
+  - `GET /protein/P04637/neighbors?hops=1&limit=3`: 200 (~0,34 giây); `GET /protein/P04637/cluster`: 200 (~0,02 giây).
+  - `POST /predict/structure`: upload `ingestion/data/raw/P04637/pdb_9C5S.cif` (14 aa) 200 ~21,5 giây lần đầu (nạp 3 model); `P00533/pdb_8A27.cif` (269 aa) 200 ~9,7 giây; file `.pdb` 20 aa 200 ~0,8 giây khi model đã nạp; `store=false` nên không ghi vào Milvus demo.
+  - Kiểm tra lỗi thật: ID không tồn tại 404 `PROTEIN_NOT_FOUND`, ID sai 422 `INVALID_UNIPROT_ID`, file sai đuôi/rỗng 422 `INVALID_STRUCTURE_FILE`, thiếu TensorFlow (local venv) 503 `DEPENDENCY_UNAVAILABLE`, `top_k` vượt 100 422 `INVALID_REQUEST`.
+- Lưu ý vận hành: lần upload đầu tiên nạp 3 model DeepFRI (~20 giây); dữ liệu upload chỉ ghi Milvus khi `store=true` kèm `uniprot_id`.
