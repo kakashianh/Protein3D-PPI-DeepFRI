@@ -89,7 +89,7 @@ Dữ liệu Davis: Kd (nM) đổi thành pKd = 9 − log10(Kd); nhãn dương kh
 | 12 | metformin | -4,885 | decoy |
 
 - File kết quả: `results/therapeutics/screening_P00533.csv`, `results/therapeutics/screening_P00533_meta.json`. Pose ở `ingestion/data/external/screening/poses/` (không commit).
-- Nhận xét: 4/6 thuốc EGFR vào top 5 (dacomitinib, osimertinib hạng 1–2), nhưng decoy amoxicillin vẫn hạng 3 và ibuprofen hạng 6 → điểm Vina một mình chưa đủ tách chọn lọc. So với lần chạy trước (receptor không có hydrogen phân cực): decoy chỉ tụt nhẹ (ibuprofen 4→6; amoxicillin 3→3; aspirin 9→8; acetaminophen 8→9; caffeine 11→11; metformin 12→12), thứ hạng thuốc EGFR đổi (dacomitinib 2→1, osimertinib 7→2, lapatinib 6→4, gefitinib 1→5), không cải thiện rõ khả năng phân biệt. Chưa có redocking RMSD để kiểm chứng pose vì không có cấu trúc phức hợp tham chiếu trong quy trình này.
+- Nhận xét: 4/6 thuốc EGFR vào top 5 (dacomitinib hạng 1, osimertinib hạng 2, lapatinib hạng 4, gefitinib hạng 5), nhưng decoy amoxicillin vẫn hạng 3 và ibuprofen hạng 6 → điểm Vina một mình chưa đủ tách chọn lọc. So với lần chạy trước (receptor không có hydrogen phân cực): decoy không tụt đều — ibuprofen 4→6, amoxicillin 3→3, aspirin 9→8 (tăng hạng), acetaminophen 8→9, caffeine 11→11, metformin 12→12; thứ hạng thuốc EGFR đổi (dacomitinib 2→1, osimertinib 7→2, lapatinib 6→4, gefitinib 1→5), không cải thiện rõ khả năng phân biệt. Chưa có redocking RMSD để kiểm chứng pose vì không có cấu trúc phức hợp tham chiếu trong quy trình này.
 
 ## 6. Giới hạn
 
