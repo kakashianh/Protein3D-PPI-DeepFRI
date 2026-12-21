@@ -10,7 +10,7 @@
     22.0
   ],
   "cpu": 4,
-  "duration_seconds": 748.95,
+  "duration_seconds": 660.06,
   "exhaustiveness": 8,
   "failed": [],
   "n_drugs_docked": 12,
@@ -20,8 +20,9 @@
     796
   ],
   "receptor": {
-    "atoms": 9392,
+    "atoms": 11074,
     "global_plddt": 75.94,
+    "hydrogens": 1682,
     "latest_version": 6,
     "model_entity_id": "AF-P00533-F1",
     "path": "ingestion/data/external/screening/receptor/P00533.pdb"

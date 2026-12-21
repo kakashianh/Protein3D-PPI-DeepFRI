@@ -48,20 +48,22 @@ def _display_path(path: Path) -> str:
 
 
 def fetch_alphafold_structure(uniprot_id: str, dest_dir: Path, force: bool = False, session=None) -> dict:
-    """Download the AlphaFold monomer PDB for a UniProt ID and keep a small metadata file."""
+    """Download the AlphaFold monomer structure (PDB, or CIF fallback) and keep metadata."""
 
     dest_dir = ensure_dir(dest_dir)
-    dest = dest_dir / f"{uniprot_id}.pdb"
     meta_path = dest_dir / f"{uniprot_id}_meta.json"
-    if dest.is_file() and meta_path.is_file() and dest.stat().st_size > 0 and not force:
+    if meta_path.is_file() and not force:
         try:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             meta = {}
         if isinstance(meta, dict):
-            meta["path"] = str(dest)
-            meta.setdefault("uniprot_id", uniprot_id)
-            return meta
+            cached_name = Path(str(meta.get("path") or "")).name or str(meta.get("file") or "")
+            cached = dest_dir / cached_name if cached_name else None
+            if cached is not None and cached.is_file() and cached.stat().st_size > 0:
+                meta["path"] = str(cached)
+                meta.setdefault("uniprot_id", uniprot_id)
+                return meta
     client = session or requests
     response = client.get(ALPHAFOLD_API.format(uniprot_id=uniprot_id), timeout=60)
     response.raise_for_status()
@@ -69,9 +71,14 @@ def fetch_alphafold_structure(uniprot_id: str, dest_dir: Path, force: bool = Fal
     if not isinstance(records, list) or not records:
         raise ScreeningError(f"AlphaFold API returned no record for {uniprot_id}")
     record = records[0]
-    url = record.get("pdbUrl") or record.get("cifUrl")
+    url = record.get("pdbUrl")
+    suffix = ".pdb"
+    if not url:
+        url = record.get("cifUrl")
+        suffix = ".cif"
     if not url:
         raise ScreeningError(f"AlphaFold record for {uniprot_id} has no pdbUrl/cifUrl")
+    dest = dest_dir / f"{uniprot_id}{suffix}"
     download_file(url, dest, timeout=120, force=force)
     meta = {
         "uniprot_id": uniprot_id,
@@ -79,10 +86,33 @@ def fetch_alphafold_structure(uniprot_id: str, dest_dir: Path, force: bool = Fal
         "latest_version": record.get("latestVersion"),
         "global_plddt": record.get("globalMetricValue"),
         "url": url,
+        "format": suffix.lstrip("."),
         "path": str(dest),
     }
     write_json(meta_path, meta)
     return meta
+
+
+def ensure_pdb_structure(path: Path, obabel_exe: str, force: bool = False, timeout: int = 180) -> Path:
+    """Return a PDB file; convert a CIF fallback to PDB with Open Babel."""
+
+    path = Path(path)
+    if path.suffix.lower() == ".pdb":
+        return path
+    pdb_path = path.with_suffix(".pdb")
+    if pdb_path.is_file() and pdb_path.stat().st_size > 0 and not force:
+        return pdb_path
+    fmt = path.suffix.lstrip(".").lower() or "cif"
+    command = [str(obabel_exe), f"-i{fmt}", str(path), "-opdb", "-O", str(pdb_path)]
+    _run_obabel(command, timeout, path.name)
+    if not pdb_path.is_file() or pdb_path.stat().st_size == 0:
+        raise ScreeningError(f"obabel produced no PDB from {path}")
+    if not any(
+        line.startswith("ATOM")
+        for line in pdb_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    ):
+        raise ScreeningError(f"converted PDB has no ATOM records: {pdb_path}")
+    return pdb_path
 
 
 def pocket_center(pdb_path: Path, residue_start: int, residue_end: int) -> tuple[float, float, float]:
@@ -158,6 +188,21 @@ def find_obabel(configured: str | None = None) -> str | None:
     return None
 
 
+def _count_pdbqt_atoms(path: Path) -> tuple[int, int]:
+    """Count heavy atoms and hydrogen atoms in a PDBQT file."""
+
+    atoms = 0
+    hydrogens = 0
+    for line in Path(path).read_text(encoding="utf-8", errors="ignore").splitlines():
+        if not line.startswith(("ATOM", "HETATM")):
+            continue
+        atoms += 1
+        atom_type = line.split()[-1] if line.split() else ""
+        if atom_type.startswith("H"):
+            hydrogens += 1
+    return atoms, hydrogens
+
+
 def prepare_receptor(
     pdb_path: Path, pdbqt_path: Path, obabel_exe: str, force: bool = False, timeout: int = 180
 ) -> dict:
@@ -167,18 +212,31 @@ def prepare_receptor(
     pdbqt_path = Path(pdbqt_path)
     ensure_dir(pdbqt_path.parent)
     if pdbqt_path.is_file() and pdbqt_path.stat().st_size > 0 and not force:
-        atoms = sum(1 for line in pdbqt_path.read_text(encoding="utf-8", errors="ignore").splitlines() if line.startswith("ATOM"))
-        return {"path": str(pdbqt_path), "atoms": atoms, "prepared": False}
+        atoms, hydrogens = _count_pdbqt_atoms(pdbqt_path)
+        if atoms > 0 and hydrogens > 0:
+            return {"path": str(pdbqt_path), "atoms": atoms, "hydrogens": hydrogens, "prepared": False}
     if not pdb_path.is_file():
         raise ScreeningError(f"receptor structure not found: {pdb_path}")
-    command = [str(obabel_exe), "-ipdb", str(pdb_path), "-opdbqt", "-O", str(pdbqt_path), "-xr"]
+    command = [
+        str(obabel_exe),
+        "-ipdb",
+        str(pdb_path),
+        "-opdbqt",
+        "-O",
+        str(pdbqt_path),
+        "-xr",
+        "-p",
+        "7.4",
+    ]
     _run_obabel(command, timeout, pdb_path.name)
     if not pdbqt_path.is_file() or pdbqt_path.stat().st_size == 0:
         raise ScreeningError(f"obabel produced no receptor PDBQT for {pdb_path}")
-    atoms = sum(1 for line in pdbqt_path.read_text(encoding="utf-8", errors="ignore").splitlines() if line.startswith("ATOM"))
+    atoms, hydrogens = _count_pdbqt_atoms(pdbqt_path)
     if atoms == 0:
         raise ScreeningError(f"receptor PDBQT has no ATOM records: {pdbqt_path}")
-    return {"path": str(pdbqt_path), "atoms": atoms, "prepared": True}
+    if hydrogens == 0:
+        raise ScreeningError(f"receptor PDBQT has no polar hydrogens: {pdbqt_path}")
+    return {"path": str(pdbqt_path), "atoms": atoms, "hydrogens": hydrogens, "prepared": True}
 
 
 def prepare_ligand_from_smiles(
@@ -388,8 +446,11 @@ def run_screening(
             raise ValueError("limit must be positive")
         drugs = drugs[:limit]
 
+    obabel = find_obabel(scr.get("obabel_exe"))
+    if not obabel:
+        raise ScreeningError("obabel not found; install with 'pip install openbabel-wheel'")
     structure = fetch_alphafold_structure(target_uniprot, receptor_dir, force=force)
-    pdb_path = Path(structure["path"])
+    pdb_path = ensure_pdb_structure(Path(structure["path"]), obabel, force=force)
     residues = scr.get("pocket_residues") or [790, 796]
     if len(residues) != 2:
         raise ValueError("screening.pocket_residues must have two values [start, end]")
@@ -399,9 +460,6 @@ def run_screening(
         raise ValueError("screening.box_size must have three values")
     box_size = tuple(float(value) for value in box)
 
-    obabel = find_obabel(scr.get("obabel_exe"))
-    if not obabel:
-        raise ScreeningError("obabel not found; install with 'pip install openbabel-wheel'")
     vina_exe = ensure_vina(paths["bins_dir"], _vina_url(scr), force=False)
     receptor_pdbqt = receptor_dir / f"{target_uniprot}_receptor.pdbqt"
     receptor_info = prepare_receptor(pdb_path, receptor_pdbqt, obabel, force=force)
@@ -448,11 +506,12 @@ def run_screening(
         "target_uniprot": target_uniprot,
         "target_name": target_name,
         "receptor": {
-            "path": str(pdb_path),
+            "path": _display_path(pdb_path),
             "model_entity_id": structure.get("model_entity_id"),
             "latest_version": structure.get("latest_version"),
             "global_plddt": structure.get("global_plddt"),
             "atoms": receptor_info.get("atoms"),
+            "hydrogens": receptor_info.get("hydrogens"),
         },
         "pocket_residues": [int(residues[0]), int(residues[1])],
         "box_center": list(center),
@@ -468,7 +527,7 @@ def run_screening(
     write_json(meta_path, meta)
     return {
         **meta,
-        "results_csv": str(csv_path),
-        "meta_json": str(meta_path),
+        "results_csv": _display_path(csv_path),
+        "meta_json": _display_path(meta_path),
         "top": table.head(5).to_dict(orient="records"),
     }

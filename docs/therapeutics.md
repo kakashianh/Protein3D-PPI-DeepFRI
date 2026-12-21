@@ -68,28 +68,28 @@ Dữ liệu Davis: Kd (nM) đổi thành pKd = 9 − log10(Kd); nhãn dương kh
 
 ## 5. Kết quả sàng lọc thuốc (docking)
 
-- Receptor: EGFR (P00533), cấu trúc AlphaFold v6 (AF-P00533-F1, pLDDT trung bình 75,94), 9.392 nguyên tử nặng sau khi chuyển PDBQT.
+- Receptor: EGFR (P00533), cấu trúc AlphaFold v6 (AF-P00533-F1, pLDDT trung bình 75,94), 11.074 nguyên tử trong PDBQT (9.392 nguyên tử nặng + 1.682 hydrogen phân cực thêm bằng Open Babel `-xr -p 7.4`).
 - Vị trí túi: tâm hộp = trung bình tọa độ nguyên tử nặng của residue 790–796 (vùng hinge, có Met793): (-15,994; 32,562; 16,742). Hộp 22 × 22 × 22 Å.
 - Docking: AutoDock Vina 1.2.7, `exhaustiveness=8`, `cpu=4`, seed 42; ligand tạo 3D bằng RDKit (ETKDGv3 + MMFF), chuyển PDBQT bằng Open Babel (điện tích Gasteiger).
-- Thư viện demo: 6 thuốc ức chế EGFR đã biết + 6 thuốc không nhắm EGFR (decoy). Tổng thời gian: 748,95 giây (~62 giây/ligand), 0 ligand lỗi.
+- Thư viện demo: 6 thuốc ức chế EGFR đã biết + 6 thuốc không nhắm EGFR (decoy). Tổng thời gian: 660,06 giây (~55 giây/ligand), 0 ligand lỗi.
 
 | Hạng | Thuốc | Ái lực (kcal/mol) | Nhóm |
 | --- | --- | --- | --- |
-| 1 | gefitinib | -6,384 | EGFR |
-| 2 | dacomitinib | -6,377 | EGFR |
-| 3 | amoxicillin | -6,286 | decoy |
-| 4 | ibuprofen | -6,000 | decoy |
-| 5 | afatinib | -5,994 | EGFR |
-| 6 | lapatinib | -5,856 | EGFR |
-| 7 | osimertinib | -5,852 | EGFR |
-| 8 | acetaminophen | -5,513 | decoy |
-| 9 | aspirin | -5,472 | decoy |
-| 10 | erlotinib | -5,257 | EGFR |
-| 11 | caffeine | -4,946 | decoy |
-| 12 | metformin | -4,794 | decoy |
+| 1 | dacomitinib | -6,491 | EGFR |
+| 2 | osimertinib | -6,406 | EGFR |
+| 3 | amoxicillin | -6,295 | decoy |
+| 4 | lapatinib | -6,099 | EGFR |
+| 5 | gefitinib | -5,992 | EGFR |
+| 6 | ibuprofen | -5,990 | decoy |
+| 7 | afatinib | -5,942 | EGFR |
+| 8 | aspirin | -5,777 | decoy |
+| 9 | acetaminophen | -5,552 | decoy |
+| 10 | erlotinib | -5,333 | EGFR |
+| 11 | caffeine | -5,185 | decoy |
+| 12 | metformin | -4,885 | decoy |
 
 - File kết quả: `results/therapeutics/screening_P00533.csv`, `results/therapeutics/screening_P00533_meta.json`. Pose ở `ingestion/data/external/screening/poses/` (không commit).
-- Nhận xét: 5/6 thuốc EGFR có trong top 7 (gefitinib, dacomitinib hạng 1–2), nhưng 2 decoy (amoxicillin, ibuprofen) cũng vào top 4 → điểm Vina một mình chưa đủ tách chọn lọc. Chưa có redocking RMSD để kiểm chứng pose vì không có cấu trúc phức hợp tham chiếu trong quy trình này.
+- Nhận xét: 4/6 thuốc EGFR vào top 5 (dacomitinib, osimertinib hạng 1–2), nhưng decoy amoxicillin vẫn hạng 3 và ibuprofen hạng 6 → điểm Vina một mình chưa đủ tách chọn lọc. So với lần chạy trước (receptor không có hydrogen phân cực): decoy chỉ tụt nhẹ (ibuprofen 4→6; amoxicillin 3→3; aspirin 9→8; acetaminophen 8→9; caffeine 11→11; metformin 12→12), thứ hạng thuốc EGFR đổi (dacomitinib 2→1, osimertinib 7→2, lapatinib 6→4, gefitinib 1→5), không cải thiện rõ khả năng phân biệt. Chưa có redocking RMSD để kiểm chứng pose vì không có cấu trúc phức hợp tham chiếu trong quy trình này.
 
 ## 6. Giới hạn
 
