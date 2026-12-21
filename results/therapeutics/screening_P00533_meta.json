@@ -1,0 +1,31 @@
+{
+  "box_center": [
+    -15.994,
+    32.562,
+    16.742
+  ],
+  "box_size": [
+    22.0,
+    22.0,
+    22.0
+  ],
+  "cpu": 4,
+  "duration_seconds": 748.95,
+  "exhaustiveness": 8,
+  "failed": [],
+  "n_drugs_docked": 12,
+  "n_drugs_requested": 12,
+  "pocket_residues": [
+    790,
+    796
+  ],
+  "receptor": {
+    "atoms": 9392,
+    "global_plddt": 75.94,
+    "latest_version": 6,
+    "model_entity_id": "AF-P00533-F1",
+    "path": "ingestion/data/external/screening/receptor/P00533.pdb"
+  },
+  "target_name": "EGFR",
+  "target_uniprot": "P00533"
+}

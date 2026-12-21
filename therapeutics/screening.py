@@ -37,6 +37,16 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_") or "ligand"
 
 
+def _display_path(path: Path) -> str:
+    """Repository-relative POSIX path when possible, else the absolute path."""
+
+    path = Path(path)
+    try:
+        return path.resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def fetch_alphafold_structure(uniprot_id: str, dest_dir: Path, force: bool = False, session=None) -> dict:
     """Download the AlphaFold monomer PDB for a UniProt ID and keep a small metadata file."""
 
@@ -423,7 +433,7 @@ def run_screening(
                     "drug_name": name,
                     "smiles": smiles_map[name],
                     "affinity_kcal_mol": float(result["affinity"]),
-                    "pose_file": str(Path(result.get("output", pose_path))),
+                    "pose_file": _display_path(Path(result.get("output", pose_path))),
                 }
             )
         except (ScreeningError, ValueError, KeyError) as exc:

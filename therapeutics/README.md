@@ -48,7 +48,7 @@ ingestion/.venv/Scripts/python.exe -m therapeutics all --skip-screening
 
 ## Kết quả (demo, seed 0–2)
 
-Xem `results/therapeutics/toxicity.md`, `dti.md`, `screening_<UniProt>.md`/`.csv` và `docs/therapeutics.md`.
+Xem `results/therapeutics/toxicity.md`, `dti.md`, `screening_<UniProt>.csv`, `screening_<UniProt>_meta.json` và `docs/therapeutics.md`.
 
 ## Giới hạn
 
