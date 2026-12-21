@@ -16,6 +16,10 @@ from ui.api_client import (  # noqa: E402
     ApiClient,
     ApiClientError,
     MAX_UPLOAD_BYTES,
+    SCREEN_TIMEOUT,
+    THERAPEUTICS_DRUGS,
+    validate_sequence,
+    validate_smiles_input,
     validate_structure_upload,
     validate_uniprot_id,
 )
@@ -254,3 +258,42 @@ def test_structure_upload_validation_accepts_valid_forms():
     assert validate_structure_upload("protein.pdb", b"ATOM", False, None) is None
     assert validate_structure_upload("protein.cif", b"data_x", True, "P12345") is None
     assert validate_structure_upload("protein.mmcif", b"data_x", False, "") is None
+
+
+def test_therapeutics_client_methods_and_timeouts():
+    client, session = _client(FakeResponse(200, {"probability": 0.9}), screen_timeout=600)
+
+    assert client.predict_toxicity(" mkvlaa ") == {"probability": 0.9}
+    client.predict_dti(" CCO ", " mkvlaa ")
+    client.screen_drugs(drugs=["gefitinib", "aspirin"], limit=2, refresh=True)
+    client.screen_drugs()
+
+    calls = session.calls
+    assert calls[0]["method"] == "POST"
+    assert calls[0]["url"] == "http://api.test/predict/toxicity"
+    assert calls[0]["kwargs"]["json"] == {"sequence": "mkvlaa"}
+    assert calls[1]["url"] == "http://api.test/predict/dti"
+    assert calls[1]["kwargs"]["json"] == {"smiles": "CCO", "sequence": "mkvlaa"}
+    assert calls[2]["url"] == "http://api.test/drugs/screen"
+    assert calls[2]["kwargs"]["json"] == {
+        "refresh": True,
+        "drugs": ["gefitinib", "aspirin"],
+        "limit": 2,
+    }
+    assert calls[2]["kwargs"]["timeout"] == 600
+    assert calls[3]["kwargs"]["json"] == {"refresh": False}
+    assert calls[3]["kwargs"]["timeout"] == 600
+    assert SCREEN_TIMEOUT == 900.0
+
+
+def test_therapeutics_form_validation_and_drug_library():
+    assert validate_sequence("") is not None
+    assert validate_sequence("   ") is not None
+    assert validate_sequence(None) is not None
+    assert validate_sequence("MKV") is None
+    assert validate_smiles_input("") is not None
+    assert validate_smiles_input("  ") is not None
+    assert validate_smiles_input(None) is not None
+    assert validate_smiles_input("CCO") is None
+    assert len(THERAPEUTICS_DRUGS) == 12
+    assert "gefitinib" in THERAPEUTICS_DRUGS and "amoxicillin" in THERAPEUTICS_DRUGS

@@ -153,9 +153,9 @@ API (api/) + UI (ui/) — endpoint/tab mới
 - [ ] Docker profile mới cho Vina/fpocket (chưa làm; chạy trực tiếp binary Vina trên Windows).
 
 ### Step 5 — Tích hợp API và UI
-- [ ] Thêm endpoint `/predict/toxicity`, `/predict/dti`, `/drugs/screen` vào `api/` (có kiểm tra đầu vào, mã lỗi như PPD-20).
-- [ ] Thêm tab mới trong `ui/app.py` gọi các endpoint; hiển thị bảng kết quả và lỗi.
-- [ ] Tách PR riêng nếu plan quá lớn; không đổi endpoint cũ.
+- [x] Thêm endpoint `/predict/toxicity`, `/predict/dti`, `/drugs/screen` vào `api/` (có kiểm tra đầu vào, mã lỗi như PPD-20).
+- [x] Thêm tab mới trong `ui/app.py` gọi các endpoint; hiển thị bảng kết quả và lỗi.
+- [x] Tách PR riêng (nhánh `feat/PPD-22-step5-api-ui`, PR riêng); không đổi endpoint cũ.
 
 ### Step 6 — Kiểm thử, tài liệu
 - [x] Test `processing/tests/test_therapeutics.py`: đọc dữ liệu mẫu, chia split, kiểm tra metric, xếp hạng, map ID; không cần mạng.
@@ -176,7 +176,7 @@ API (api/) + UI (ui/) — endpoint/tab mới
 - [x] Có pipeline sàng lọc thuốc: docking 1 target × 12 thuốc demo, có bảng xếp hạng (chưa redock).
 - [x] Nguồn dữ liệu được ghi rõ trong docs (AlphaFold + STRING + nguồn bổ sung, URL, kích thước, giấy phép).
 - [x] Test tự động pass không cần mạng/TensorFlow; tài liệu và plan cập nhật.
-- [ ] API/UI (nếu làm ở PPD-22) có test và không làm hỏng endpoint/tab cũ. (chưa làm, để ticket sau)
+- [x] API/UI (nếu làm ở PPD-22) có test và không làm hỏng endpoint/tab cũ.
 
 ## 9. Rủi ro và cách giảm thiểu
 
@@ -208,4 +208,5 @@ API (api/) + UI (ui/) — endpoint/tab mới
 - **Độc tính** (ESM-2 8M + MLP, 3 seed, chọn theo val AUPR): test AUPR 0,967–0,979, ROC-AUC 0,963–0,973, Fmax 0,945–0,956; baseline logistic regression test AUPR 0,978. Thời gian 276,21 giây (gồm tính ESM-2).
 - **DTI** (Davis, cold-target 5.712/1.224/1.224, ESM-2 + Morgan 1024 bit + MLP 3 seed): test AUPR 0,526–0,528, ROC-AUC 0,823–0,825, RMSE 0,924–0,934, Pearson 0,535–0,545; baseline trung bình train AUPR 0,200, ROC-AUC 0,500, RMSE 1,114. Thời gian 218,84 giây.
 - **Sàng lọc thuốc** (EGFR P00533 AlphaFold v6, hộp 22 Å quanh residue 790–796, Vina exhaustiveness 8, cpu 4; receptor thêm hydrogen phân cực bằng Open Babel `-xr -p 7.4`: 9.392 nặng + 1.682 H): 12/12 thuốc docking xong, 660,06 giây (~55 giây/ligand); top: dacomitinib -6,491; osimertinib -6,406; amoxicillin -6,295 (decoy); lapatinib -6,099; gefitinib -5,992; 4/6 thuốc EGFR vào top 5 nhưng decoy amoxicillin vẫn hạng 3 → chưa tách chọn lọc, chưa redock RMSD. (Lần chạy trước, receptor không có H phân cực: gefitinib -6,384; dacomitinib -6,377; amoxicillin -6,286; ibuprofen -6,000; decoy không tụt đều sau khi thêm H: ibuprofen 4→6, amoxicillin giữ hạng 3, aspirin 9→8 tăng hạng, acetaminophen 8→9, caffeine 11→11, metformin 12→12.)
-- Chưa làm: Step 5 (API/UI), fpocket/P2Rank, redock RMSD, Docker profile cho Vina.
+- **Step 5 — API/UI**: thêm `api/routers/therapeutics.py`, `api/services/therapeutics.py` với `POST /predict/toxicity`, `POST /predict/dti`, `POST /drugs/screen`; thêm schema, deps, config (`therapeutics_models_dir`, `therapeutics_config`, `max_sequence_length`), `torch`/`transformers`/`rdkit`/`openbabel-wheel` vào `api/requirements.txt`, copy `therapeutics/` trong `api/Dockerfile`; thêm tab **Thuốc & độc tính** trong `ui/app.py` và 3 hàm client trong `ui/api_client.py` (timeout sàng lọc 900 giây). Test: `processing/tests/test_therapeutics_api.py` (mock model, HTTP roundtrip, lỗi 422/503), `test_ui.py` thêm test client; tổng test API/UI/therapeutics pass. Thử thật bằng service (không mock): độc tính trả probability 0,933227 (`toxic`) và DTI aspirin trả pKd 3,2763 (`active=false`) cho chuỗi 16 aa `MKVLAAGIVGLNLGGK`; `/drugs/screen` với gefitinib chạy Vina thật 61,35 giây trả -5,992; lần gọi đầu ~14 giây do nạp ESM-2.
+- Chưa làm: fpocket/P2Rank, redock RMSD, Docker profile cho Vina, build lại image Docker API (đĩa C: còn ít; đã kiểm chứng chạy local bằng venv).

@@ -162,6 +162,11 @@ Mọi lỗi có dạng `{"error": {"code": "...", "message": "..."}}`.
 | File sai đuôi, rỗng hoặc không parse được | 422 | `INVALID_STRUCTURE_FILE` |
 | File lớn hơn 5 MB | 413 | `FILE_TOO_LARGE` |
 | Milvus Lite/JanusGraph/DeepFRI hoặc file predictions thiếu | 503 | `DEPENDENCY_UNAVAILABLE` |
+| Chuỗi protein rỗng, ký tự lạ hoặc quá 2000 aa | 422 | `INVALID_SEQUENCE` |
+| SMILES rỗng, quá 1000 ký tự hoặc RDKit không parse được | 422 | `INVALID_SMILES` |
+| Thuốc ngoài thư viện demo / tham số sàng lọc sai | 422 | `INVALID_REQUEST` |
+| Thiếu checkpoint PPD-22, Vina/Open Babel hoặc docking lỗi toàn bộ | 503 | `DEPENDENCY_UNAVAILABLE` |
+| Lỗi suy luận model PPD-22 | 500 | `INFERENCE_FAILED` |
 | Lỗi nội bộ khác | 500 | `INTERNAL_ERROR` |
 
 Ví dụ:
@@ -182,6 +187,9 @@ curl -s -X POST http://127.0.0.1:8000/predict \
 | Kích thước file upload | 5 MB (`API_MAX_UPLOAD_BYTES`) |
 | Độ dài protein upload | 1500 residue (`DEEPFRI_MAX_LENGTH`) |
 | Số protein trong Milvus demo | 100 protein (300 bản ghi) |
+| `sequence` (PPD-22) | 1–2000 aa, 20 amino acid chuẩn |
+| `smiles` (PPD-22) | 1–1000 ký tự, RDKit hợp lệ |
+| `limit` sàng lọc thuốc | 1–20 (mặc định 3); ~55 giây/thuốc |
 
 Thời gian đo trên Docker Desktop (CPU, image `protein3d-deepfri-api`, JanusGraph healthy):
 
@@ -192,3 +200,60 @@ Thời gian đo trên Docker Desktop (CPU, image `protein3d-deepfri-api`, JanusG
 - `POST /predict/structure` (`.cif` thật): lần gọi đầu khoảng 21,5 giây (nạp 3 model DeepFRI + dự đoán chuỗi 14 aa); lần sau chuỗi 269 aa khoảng 9,7 giây; file `.pdb` 20 aa khoảng 0,8 giây khi model đã nạp. RAM sau khi nạp model khoảng 700 MiB.
 
 Header `X-Request-ID` (lấy từ request hoặc sinh mới) và `X-Process-Time-Ms` có trong mọi response.
+
+## 8. PPD-22 therapeutics endpoints
+
+Thư viện thuốc demo và target lấy từ `therapeutics/config.yaml` (12 thuốc, EGFR P00533).
+
+### Dự đoán độc tính
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/predict/toxicity \
+  -H "Content-Type: application/json" -d '{"sequence": "MKVLAAGIVGLNLGGK"}'
+```
+
+```json
+{
+  "sequence_length": 16,
+  "probability": 0.933227,
+  "threshold": 0.5,
+  "is_toxic": true,
+  "label": "toxic",
+  "model_version": "toxicity-mlp-0.1"
+}
+```
+
+(Giá trị trên là kết quả chạy thật với chuỗi ví dụ; kết quả thay đổi theo chuỗi đầu vào.)
+
+### Dự đoán tương tác thuốc – protein
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/predict/dti \
+  -H "Content-Type: application/json" \
+  -d '{"smiles": "CC(=O)Oc1ccccc1C(=O)O", "sequence": "MKVLAAGIVGLNLGGK"}'
+```
+
+```json
+{
+  "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+  "sequence_length": 16,
+  "pkd": 3.2763,
+  "active": false,
+  "threshold": 7.0,
+  "model_version": "dti-mlp-0.1"
+}
+```
+
+- `pkd = 9 - log10(Kd nM)`; `active = pkd >= threshold` (mặc định 7.0, tức Kd ≤ 100 nM).
+- `smiles` sai định dạng trả `422 INVALID_SMILES`; chuỗi sai trả `422 INVALID_SEQUENCE`.
+
+### Sàng lọc thuốc (docking)
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/drugs/screen \
+  -H "Content-Type: application/json" -d '{"drugs": ["gefitinib", "amoxicillin"], "limit": 2}'
+```
+
+- Body: `drugs` (tùy chọn, tên thuốc trong `therapeutics/config.yaml`), `limit` (1–20, mặc định 3), `refresh` (mặc định false).
+- Response: `target_uniprot`, `target_name`, `box_center`, `box_size`, `n_drugs_requested`, `n_drugs_docked`, `failed` (danh sách `{drug, error}`), `duration_seconds`, `results` (danh sách `{rank, drug_name, affinity_kcal_mol, pose_file}` đã xếp hạng, ái lực âm hơn tốt hơn).
+- Endpoint ghi đè `results/therapeutics/screening_<UniProt>.csv` và `_meta.json` bằng lần chạy gần nhất; chạy chậm (~55 giây/thuốc) nên UI đặt timeout 900 giây.

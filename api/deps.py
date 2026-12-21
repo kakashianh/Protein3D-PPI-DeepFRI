@@ -12,6 +12,7 @@ from .services.clusters import ClusterService
 from .services.graph import GraphService
 from .services.inference import InferenceService
 from .services.predictions import PredictionService
+from .services.therapeutics import TherapeuticsService
 from .services.vector_store import VectorStoreService
 
 
@@ -40,6 +41,11 @@ def _inference(settings: Settings) -> InferenceService:
     return InferenceService(settings)
 
 
+@lru_cache(maxsize=8)
+def _therapeutics(settings: Settings) -> TherapeuticsService:
+    return TherapeuticsService(settings)
+
+
 def get_vector_service(
     settings: Settings = Depends(get_settings),
 ) -> VectorStoreService:
@@ -64,6 +70,12 @@ def get_inference_service(
     settings: Settings = Depends(get_settings),
 ) -> InferenceService:
     return _inference(settings)
+
+
+def get_therapeutics_service(
+    settings: Settings = Depends(get_settings),
+) -> TherapeuticsService:
+    return _therapeutics(settings)
 
 
 logger = logging.getLogger("api")

@@ -16,6 +16,9 @@ from ui.api_client import (  # noqa: E402
     ApiClient,
     ApiClientError,
     MAX_UPLOAD_BYTES,
+    THERAPEUTICS_DRUGS,
+    validate_sequence,
+    validate_smiles_input,
     validate_structure_upload,
     validate_uniprot_id,
 )
@@ -168,8 +171,8 @@ def main() -> None:
     base_url = health_banner()
     client = ApiClient(base_url)
 
-    tab_predict, tab_structure, tab_cluster = st.tabs(
-        ["Theo UniProt ID", "Upload cấu trúc", "Cụm Leiden"]
+    tab_predict, tab_structure, tab_cluster, tab_therapeutics = st.tabs(
+        ["Theo UniProt ID", "Upload cấu trúc", "Cụm Leiden", "Thuốc & độc tính"]
     )
 
     with tab_predict:
@@ -340,6 +343,151 @@ def main() -> None:
                         f"{result.get('gene_name') or 'không rõ tên gene'}"
                     )
                     render_cluster(result.get("cluster"))
+
+    with tab_therapeutics:
+        st.subheader("PPD-22 — Độc tính, tương tác thuốc và sàng lọc")
+        st.caption(
+            "Gọi API PPD-22: /predict/toxicity (ESM-2 + MLP), /predict/dti "
+            "(ESM-2 + Morgan fingerprint + MLP) và /drugs/screen (AutoDock Vina)."
+        )
+
+        st.markdown("### Dự đoán độc tính protein")
+        with st.form("toxicity_form"):
+            tox_sequence = st.text_area(
+                "Chuỗi protein (20 amino acid chuẩn)",
+                value="",
+                height=120,
+                placeholder="Dán chuỗi protein, ví dụ MKVLAAGIVGLNLGGK...",
+                key="tox_sequence",
+            )
+            tox_submitted = st.form_submit_button("Dự đoán độc tính")
+        if tox_submitted:
+            message = validate_sequence(tox_sequence)
+            if message:
+                st.warning(message)
+            else:
+                try:
+                    with st.spinner("Đang gọi /predict/toxicity..."):
+                        result = client.predict_toxicity(tox_sequence)
+                except ApiClientError as exc:
+                    show_api_error(exc)
+                else:
+                    cols = st.columns(3)
+                    cols[0].metric(
+                        "Xác suất độc", f"{float(result.get('probability', 0.0)):.4f}"
+                    )
+                    cols[1].metric(
+                        "Nhãn",
+                        "Độc" if result.get("is_toxic") else "Không độc",
+                    )
+                    cols[2].metric(
+                        "Ngưỡng", f"{float(result.get('threshold', 0.5)):.2f}"
+                    )
+                    st.caption(
+                        f"{result.get('sequence_length', '?')} aa · "
+                        f"model: {result.get('model_version', '?')}"
+                    )
+
+        st.divider()
+        st.markdown("### Tương tác thuốc – protein (DTI)")
+        with st.form("dti_form"):
+            dti_smiles = st.text_input(
+                "SMILES thuốc",
+                value="CC(=O)Oc1ccccc1C(=O)O",
+                key="dti_smiles",
+            )
+            dti_sequence = st.text_area(
+                "Chuỗi protein đích",
+                value="",
+                height=120,
+                placeholder="Dán chuỗi protein đích...",
+                key="dti_sequence",
+            )
+            dti_submitted = st.form_submit_button("Dự đoán tương tác")
+        if dti_submitted:
+            message = validate_smiles_input(dti_smiles) or validate_sequence(dti_sequence)
+            if message:
+                st.warning(message)
+            else:
+                try:
+                    with st.spinner("Đang gọi /predict/dti..."):
+                        result = client.predict_dti(dti_smiles, dti_sequence)
+                except ApiClientError as exc:
+                    show_api_error(exc)
+                else:
+                    cols = st.columns(3)
+                    cols[0].metric("pKd dự đoán", f"{float(result.get('pkd', 0.0)):.3f}")
+                    cols[1].metric(
+                        "Tương tác",
+                        "Có (active)" if result.get("active") else "Không",
+                    )
+                    cols[2].metric(
+                        "Ngưỡng pKd", f"{float(result.get('threshold', 7.0)):.2f}"
+                    )
+                    st.caption(
+                        f"{result.get('sequence_length', '?')} aa · "
+                        f"model: {result.get('model_version', '?')}"
+                    )
+
+        st.divider()
+        st.markdown("### Sàng lọc thuốc (docking Vina, EGFR P00533)")
+        st.caption(
+            "Mỗi thuốc mất khoảng 55 giây trên 4 core; chọn 2–3 thuốc để demo nhanh."
+        )
+        with st.form("screen_form"):
+            screen_drugs = st.multiselect(
+                "Thuốc trong thư viện demo",
+                options=list(THERAPEUTICS_DRUGS),
+                default=["dacomitinib", "gefitinib", "amoxicillin"],
+                key="screen_drugs",
+            )
+            screen_refresh = st.checkbox(
+                "Chuẩn bị lại receptor/ligand (refresh)",
+                value=False,
+                key="screen_refresh",
+            )
+            screen_submitted = st.form_submit_button("Chạy sàng lọc")
+        if screen_submitted:
+            if not screen_drugs:
+                st.warning("Chọn ít nhất một thuốc.")
+            else:
+                try:
+                    with st.spinner(
+                        "Đang chạy docking Vina (có thể mất vài phút)..."
+                    ):
+                        result = client.screen_drugs(
+                            drugs=screen_drugs,
+                            limit=len(screen_drugs),
+                            refresh=bool(screen_refresh),
+                        )
+                except ApiClientError as exc:
+                    show_api_error(exc)
+                else:
+                    st.success(
+                        f"{result.get('target_name', '?')} ({result.get('target_uniprot', '?')}) — "
+                        f"{result.get('n_drugs_docked', 0)}/{result.get('n_drugs_requested', 0)} thuốc, "
+                        f"{float(result.get('duration_seconds', 0.0)):.1f} giây"
+                    )
+                    rows = result.get("results") or []
+                    if rows:
+                        st.dataframe(
+                            [
+                                {
+                                    "Hạng": row.get("rank", 0),
+                                    "Thuốc": row.get("drug_name", ""),
+                                    "Ái lực (kcal/mol)": round(
+                                        float(row.get("affinity_kcal_mol", 0.0)), 3
+                                    ),
+                                    "Pose": row.get("pose_file", ""),
+                                }
+                                for row in rows
+                            ],
+                            hide_index=True,
+                        )
+                    for item in result.get("failed") or []:
+                        st.warning(
+                            f"{item.get('drug', '?')}: {item.get('error', 'lỗi')}"
+                        )
 
 
 main()

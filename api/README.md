@@ -10,6 +10,7 @@ Dịch vụ HTTP dự đoán chức năng (GO) và truy vấn protein lân cận
   - `health.py`: `GET /health` kiểm tra Milvus Lite và JanusGraph; trả `503 DEPENDENCY_UNAVAILABLE` nếu một dịch vụ không sẵn sàng.
   - `predict.py`: `POST /predict` (theo UniProt ID) và `POST /predict/structure` (upload `.pdb` / `.cif`).
   - `protein.py`: `GET /protein/{uniprot_id}/neighbors?hops=1|2&limit=20` và `GET /protein/{uniprot_id}/cluster`.
+  - `therapeutics.py` (PPD-22): `POST /predict/toxicity`, `POST /predict/dti` và `POST /drugs/screen`.
 - `api/services/`:
   - `vector_store.py`: mở Milvus Lite (PPD-12), lấy metadata, tìm top-k tương tự (embedding MF), tìm theo vector, upsert khi `store=true`.
   - `predictions.py`: đọc predictions PPD-19 (`D` fusion trước, fallback `B` structure-only cho 12 protein ngoài đồ thị), top-k GO mỗi namespace.
@@ -17,6 +18,7 @@ Dịch vụ HTTP dự đoán chức năng (GO) và truy vấn protein lân cận
   - `graph.py`: gọi `neighbors_1` / `neighbors_2` của PPD-14 trên JanusGraph.
   - `inference.py`: parse mmCIF (PPD-7 `parse_cif`) hoặc PDB (`parse_pdb` mới, cùng logic residue), contact map Cα 10 Å (PPD-8), gọi `DeepFRIPredictor` (PPD-10/PPD-11) cho MF/BP/CC.
   - `go_names.py`: tên GO từ `go-basic.obo`, fallback `deepfri_batch/go_predictions`.
+  - `therapeutics.py` (PPD-22): nạp checkpoint `models/therapeutics/{toxicity,dti}`, ESM-2 8M lazy, RDKit Morgan fingerprint và gọi `therapeutics.screening.run_screening` cho `/drugs/screen`.
 - `api/config.py`: cấu hình bằng biến môi trường.
 
 ## Cấu hình (biến môi trường)
@@ -36,6 +38,9 @@ Dịch vụ HTTP dự đoán chức năng (GO) và truy vấn protein lân cận
 | `API_MAX_TOP_K` / `API_MAX_NEIGHBORS` | `100` | giới hạn `top_k` / `limit` |
 | `DEEPFRI_MAX_LENGTH` | `1500` | cắt chuỗi/contact map khi upload (như PPD-10) |
 | `CONTACT_MAP_THRESHOLD` | `10.0` | ngưỡng Cα (Å) |
+| `THERAPEUTICS_MODELS_DIR` | `models/therapeutics` | checkpoint PPD-22 |
+| `THERAPEUTICS_CONFIG` | `therapeutics/config.yaml` | cấu hình thuốc/pocket PPD-22 |
+| `API_MAX_SEQUENCE_LENGTH` | `2000` | độ dài chuỗi tối đa cho `/predict/toxicity`, `/predict/dti` |
 
 ## Chạy local
 
@@ -81,3 +86,20 @@ Xem `docs/api_examples.md` cho `curl`, response mẫu và bảng mã lỗi.
 - API nạp trước cache predictions, tên GO, cụm Leiden và mở Milvus Lite lúc khởi động (lỗi được ghi log và bỏ qua để `/health` vẫn trả 503 đúng nếu thiếu phụ thuộc); nhờ đó `/predict` lần đầu sau khởi động khoảng 0,15–0,34 giây, các lần sau khoảng 0,03 giây.
 - Lần gọi upload đầu tiên nạp 3 model DeepFRI (MF/BP/CC), sau đó model được cache trong tiến trình.
 - Chưa có xác thực/giới hạn tần suất (ngoài phạm vi MVP).
+
+## PPD-22 — Therapeutics (Step 5)
+
+Ba endpoint mới (chi tiết request/response và mã lỗi ở `docs/api_examples.md`):
+
+- `POST /predict/toxicity`: độc tính protein từ chuỗi (ESM-2 8M + MLP).
+- `POST /predict/dti`: ái lực thuốc–protein (pKd) từ SMILES + chuỗi (ESM-2 + Morgan fingerprint + MLP).
+- `POST /drugs/screen`: docking AutoDock Vina và xếp hạng thuốc trong thư viện demo; chậm (~55 giây/thuốc), mặc định `limit=3`.
+
+Chạy local bằng venv (không cần Docker; các endpoint này không cần JanusGraph/TensorFlow):
+
+```bash
+ingestion/.venv/Scripts/python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Test: `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_therapeutics_api.py tests/test_api.py tests/test_ui.py -q -W ignore`.
+Khi thiếu checkpoint `models/therapeutics/<toxicity|dti>/checkpoint.pt` hoặc thiếu Vina/Open Babel, API trả `503 DEPENDENCY_UNAVAILABLE` (chạy `python -m therapeutics toxicity|dti|screening` để tạo trước).
