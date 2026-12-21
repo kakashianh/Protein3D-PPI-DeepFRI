@@ -8,3 +8,6 @@ data/
 
 # PPD-15 graph exports
 graph/exports/
+
+# PPD-22 therapeutics
+therapeutics/bin/
