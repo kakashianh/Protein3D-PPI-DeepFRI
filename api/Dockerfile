@@ -26,6 +26,7 @@ RUN git clone https://github.com/flatironinstitute/DeepFRI.git /opt/DeepFRI \
 COPY api /workspace/api
 COPY processing /workspace/processing
 COPY graph /workspace/graph
+COPY therapeutics /workspace/therapeutics
 
 WORKDIR /workspace
 EXPOSE 8000

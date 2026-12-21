@@ -18,3 +18,9 @@ python-multipart==0.0.20
 pymilvus==2.5.10
 milvus-lite==3.2.2
 gremlinpython==3.7.3
+
+# PPD-22 therapeutics serving: toxicity, DTI and docking screening.
+torch>=2.2,<2.8
+transformers>=4.40,<5
+rdkit>=2024.3,<2027
+openbabel-wheel>=3.1,<4

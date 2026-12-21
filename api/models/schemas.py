@@ -98,3 +98,92 @@ class HealthResponse(BaseModel):
     status: str
     services: dict[str, ServiceStatus]
     error: ErrorBody | None = None
+
+
+class ToxicityRequest(BaseModel):
+    sequence: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Protein sequence using the 20 standard amino acids.",
+        examples=["MKVLAAGIVGLNLGGK"],
+    )
+
+
+class ToxicityResponse(BaseModel):
+    sequence_length: int
+    probability: float
+    threshold: float
+    is_toxic: bool
+    label: str
+    model_version: str
+
+
+class DTIRequest(BaseModel):
+    smiles: str = Field(
+        ...,
+        min_length=1,
+        max_length=1000,
+        description="Drug SMILES, for example the aspirin string.",
+        examples=["CC(=O)Oc1ccccc1C(=O)O"],
+    )
+    sequence: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Target protein sequence using the 20 standard amino acids.",
+        examples=["MKVLAAGIVGLNLGGK"],
+    )
+
+
+class DTIResponse(BaseModel):
+    smiles: str
+    sequence_length: int
+    pkd: float
+    active: bool
+    threshold: float
+    model_version: str
+
+
+class DrugScreenRequest(BaseModel):
+    drugs: list[str] | None = Field(
+        default=None,
+        description=(
+            "Drug names from screening.drugs in therapeutics/config.yaml. "
+            "Default: all configured drugs (cut by limit)."
+        ),
+    )
+    limit: int = Field(
+        default=3,
+        ge=1,
+        le=20,
+        description="Screen only the first N selected drugs; docking takes about 55 s per drug.",
+    )
+    refresh: bool = Field(
+        default=False,
+        description="Re-prepare the receptor and ligand PDBQT files before docking.",
+    )
+
+
+class FailedDrug(BaseModel):
+    drug: str
+    error: str
+
+
+class ScreenHit(BaseModel):
+    rank: int
+    drug_name: str
+    affinity_kcal_mol: float
+    pose_file: str
+
+
+class DrugScreenResponse(BaseModel):
+    target_uniprot: str
+    target_name: str
+    box_center: list[float]
+    box_size: list[float]
+    n_drugs_requested: int
+    n_drugs_docked: int
+    failed: list[FailedDrug]
+    duration_seconds: float
+    results: list[ScreenHit]

@@ -91,7 +91,32 @@ Dữ liệu Davis: Kd (nM) đổi thành pKd = 9 − log10(Kd); nhãn dương kh
 - File kết quả: `results/therapeutics/screening_P00533.csv`, `results/therapeutics/screening_P00533_meta.json`. Pose ở `ingestion/data/external/screening/poses/` (không commit).
 - Nhận xét: 4/6 thuốc EGFR vào top 5 (dacomitinib hạng 1, osimertinib hạng 2, lapatinib hạng 4, gefitinib hạng 5), nhưng decoy amoxicillin vẫn hạng 3 và ibuprofen hạng 6 → điểm Vina một mình chưa đủ tách chọn lọc. So với lần chạy trước (receptor không có hydrogen phân cực): decoy không tụt đều — ibuprofen 4→6, amoxicillin 3→3, aspirin 9→8 (tăng hạng), acetaminophen 8→9, caffeine 11→11, metformin 12→12; thứ hạng thuốc EGFR đổi (dacomitinib 2→1, osimertinib 7→2, lapatinib 6→4, gefitinib 1→5), không cải thiện rõ khả năng phân biệt. Chưa có redocking RMSD để kiểm chứng pose vì không có cấu trúc phức hợp tham chiếu trong quy trình này.
 
-## 6. Giới hạn
+## 6. API và giao diện demo (Step 5)
+
+- API: `api/routers/therapeutics.py`, `api/services/therapeutics.py` (nạp model theo nhu cầu, có `threading.Lock`; không đổi endpoint cũ).
+  - `POST /predict/toxicity` — body `{"sequence": "..."}`; trả `sequence_length`, `probability`, `threshold`, `is_toxic`, `label` (`toxic`/`non_toxic`), `model_version`.
+  - `POST /predict/dti` — body `{"smiles": "...", "sequence": "..."}`; trả `smiles`, `sequence_length`, `pkd`, `active`, `threshold`, `model_version`.
+  - `POST /drugs/screen` — body `{"drugs": ["gefitinib", ...], "limit": 3, "refresh": false}`; `drugs` phải thuộc `screening.drugs` trong `therapeutics/config.yaml`, `limit` 1–20 (mặc định 3), `refresh` chuẩn bị lại receptor/ligand; trả `target_uniprot`, `target_name`, `box_center`, `box_size`, `n_drugs_requested`, `n_drugs_docked`, `failed`, `duration_seconds`, `results` (`rank`, `drug_name`, `affinity_kcal_mol`, `pose_file`).
+- Kiểm tra đầu vào: chuỗi chỉ gồm 20 amino acid chuẩn, tối đa 2000 residue (`API_MAX_SEQUENCE_LENGTH`); SMILES tối đa 1000 ký tự; chuỗi rỗng/ký tự lạ trả `422 INVALID_SEQUENCE`, SMILES sai trả `422 INVALID_SMILES`, tham số/thuốc sai trả `422 INVALID_REQUEST`.
+- Mã lỗi khác: `503 DEPENDENCY_UNAVAILABLE` khi thiếu checkpoint `models/therapeutics/<toxicity|dti>/checkpoint.pt`, thiếu config, thiếu Vina/Open Babel hoặc docking lỗi toàn bộ; `500 INFERENCE_FAILED` khi model lỗi lúc suy luận.
+- UI: `ui/app.py` thêm tab thứ 4 **Thuốc & độc tính** với 3 form: dự đoán độc tính (dán chuỗi), DTI (SMILES + chuỗi protein đích), sàng lọc thuốc (chọn từ 12 thuốc demo, mặc định dacomitinib/gefitinib/amoxicillin, có checkbox `refresh`). `ui/api_client.py` có `predict_toxicity`, `predict_dti`, `screen_drugs`; timeout sàng lọc 900 giây.
+- Ví dụ (chạy API local bằng venv: `ingestion/.venv/Scripts/python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000`):
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/predict/toxicity \
+  -H "Content-Type: application/json" -d '{"sequence": "MKVLAAGIVGLNLGGK"}'
+curl -s -X POST http://127.0.0.1:8000/predict/dti \
+  -H "Content-Type: application/json" \
+  -d '{"smiles": "CC(=O)Oc1ccccc1C(=O)O", "sequence": "MKVLAAGIVGLNLGGK"}'
+curl -s -X POST http://127.0.0.1:8000/drugs/screen \
+  -H "Content-Type: application/json" -d '{"drugs": ["gefitinib"], "limit": 1}'
+```
+
+- Kết quả thử thật bằng service (không mock) với chuỗi `MKVLAAGIVGLNLGGK` và aspirin: `probability = 0,933227` (`toxic`, ngưỡng 0,5); `pkd = 3,2763` (`active = false`, ngưỡng 7,0). Lần gọi đầu độc tính ~14 giây (nạp ESM-2 8M + tính embedding), lần sau ~0,15 giây cho DTI vì model và embedder đã cache trong tiến trình.
+- Thời gian sàng lọc ~55 giây/thuốc trên 4 core (Vina thật); `POST /drugs/screen` ghi đè `results/therapeutics/screening_<UniProt>.csv` và `_meta.json` bằng lần chạy gần nhất. Test API/UI dùng model giả nên không cần mạng/TensorFlow (`tests/test_therapeutics_api.py`, `tests/test_ui.py`).
+- Docker: `api/requirements.txt` thêm `torch`, `transformers`, `rdkit`, `openbabel-wheel`; `api/Dockerfile` copy `therapeutics/`; `docker-compose` đã mount `./:/workspace` và `./models:/models:ro`. Chưa build lại image Docker trong đợt này (đĩa C: còn ít); đã kiểm chứng chạy local bằng `ingestion/.venv`.
+
+## 7. Giới hạn
 
 - **Độc tính**: nhãn là chú thích UniProt theo keyword (không phải độc tính đo theo liều); phần lớn toxin ngoài người (vi khuẩn/động vật) nên mô hình có thể học khác biệt loài; 300 protein âm lấy đầu danh sách từ một số sinh vật mẫu, không phải mẫu ngẫu nhiên toàn Swiss-Prot. Chưa làm độc tính thuốc nhỏ (hERG/Ames/Tox21).
 - **DTI**: Davis chỉ có kinase inhibitor (68 thuốc); chưa thử BindingDB; chia cold-target nên kết quả thấp hơn chia ngẫu nhiên; điểm F1 ở ngưỡng pKd ≥ 7 còn thấp (0,20–0,23).

@@ -64,6 +64,9 @@ class Settings:
     max_length: int
     cmap_threshold: float
     namespaces: tuple[str, ...] = NAMESPACES
+    therapeutics_models_dir: Path = REPO_ROOT / "models" / "therapeutics"
+    therapeutics_config: Path = REPO_ROOT / "therapeutics" / "config.yaml"
+    max_sequence_length: int = 2000
 
 
 def load_settings() -> Settings:
@@ -94,6 +97,13 @@ def load_settings() -> Settings:
         max_neighbors=_env_int("API_MAX_NEIGHBORS", 100),
         max_length=_env_int("DEEPFRI_MAX_LENGTH", 1500),
         cmap_threshold=_env_float("CONTACT_MAP_THRESHOLD", 10.0),
+        therapeutics_models_dir=_env_path(
+            "THERAPEUTICS_MODELS_DIR", REPO_ROOT / "models" / "therapeutics"
+        ),
+        therapeutics_config=_env_path(
+            "THERAPEUTICS_CONFIG", REPO_ROOT / "therapeutics" / "config.yaml"
+        ),
+        max_sequence_length=_env_int("API_MAX_SEQUENCE_LENGTH", 2000),
     )
 
 

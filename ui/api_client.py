@@ -11,7 +11,22 @@ import requests
 DEFAULT_API_BASE_URL = "http://127.0.0.1:8000"
 DEFAULT_TIMEOUT = 10.0
 UPLOAD_TIMEOUT = 120.0
+SCREEN_TIMEOUT = 900.0
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+THERAPEUTICS_DRUGS = (
+    "gefitinib",
+    "erlotinib",
+    "lapatinib",
+    "osimertinib",
+    "afatinib",
+    "dacomitinib",
+    "aspirin",
+    "ibuprofen",
+    "metformin",
+    "caffeine",
+    "acetaminophen",
+    "amoxicillin",
+)
 ALLOWED_EXTENSIONS = (".pdb", ".cif", ".mmcif")
 
 
@@ -33,6 +48,22 @@ def validate_uniprot_id(uniprot_id: str | None) -> str | None:
 
     if not (uniprot_id or "").strip():
         return "Cần nhập UniProt ID."
+    return None
+
+
+def validate_sequence(sequence: str | None) -> str | None:
+    """Return a message when the protein sequence input is empty."""
+
+    if not (sequence or "").strip():
+        return "Cần nhập chuỗi protein."
+    return None
+
+
+def validate_smiles_input(smiles: str | None) -> str | None:
+    """Return a message when the SMILES input is empty."""
+
+    if not (smiles or "").strip():
+        return "Cần nhập SMILES."
     return None
 
 
@@ -68,12 +99,14 @@ class ApiClient:
         base_url: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
         upload_timeout: float = UPLOAD_TIMEOUT,
+        screen_timeout: float = SCREEN_TIMEOUT,
         session: requests.Session | None = None,
     ):
         resolved = base_url or os.environ.get("API_BASE_URL") or DEFAULT_API_BASE_URL
         self.base_url = str(resolved).rstrip("/")
         self.timeout = float(timeout)
         self.upload_timeout = float(upload_timeout)
+        self.screen_timeout = float(screen_timeout)
         self._session = session or requests.Session()
 
     def _request(
@@ -182,3 +215,44 @@ class ApiClient:
 
         uid = quote(str(uniprot_id or "").strip(), safe="")
         return self._request("GET", f"/protein/{uid}/cluster")
+
+    def predict_toxicity(self, sequence: str) -> dict[str, Any]:
+        """Call POST /predict/toxicity with a protein sequence."""
+
+        return self._request(
+            "POST",
+            "/predict/toxicity",
+            json={"sequence": str(sequence or "").strip()},
+        )
+
+    def predict_dti(self, smiles: str, sequence: str) -> dict[str, Any]:
+        """Call POST /predict/dti with a drug SMILES and a protein sequence."""
+
+        return self._request(
+            "POST",
+            "/predict/dti",
+            json={
+                "smiles": str(smiles or "").strip(),
+                "sequence": str(sequence or "").strip(),
+            },
+        )
+
+    def screen_drugs(
+        self,
+        drugs: list[str] | None = None,
+        limit: int | None = None,
+        refresh: bool = False,
+    ) -> dict[str, Any]:
+        """Call POST /drugs/screen; docking can take minutes per drug."""
+
+        payload: dict[str, Any] = {"refresh": bool(refresh)}
+        if drugs:
+            payload["drugs"] = [str(name) for name in drugs]
+        if limit is not None:
+            payload["limit"] = int(limit)
+        return self._request(
+            "POST",
+            "/drugs/screen",
+            json=payload,
+            timeout=self.screen_timeout,
+        )

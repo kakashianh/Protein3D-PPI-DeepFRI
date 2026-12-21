@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import get_settings
 from .deps import warm_services
 from .errors import ApiError
-from .routers import health, predict, protein
+from .routers import health, predict, protein, therapeutics
 
 logger = logging.getLogger("api")
 
@@ -27,6 +27,9 @@ DESCRIPTION = (
     "the PPD-10 DeepFRI models.\n"
     "- `GET /protein/{uniprot_id}/neighbors`: 1-hop or 2-hop PPI neighbors (PPD-14).\n"
     "- `GET /protein/{uniprot_id}/cluster`: Leiden cluster and statistics.\n"
+    "- `POST /predict/toxicity`: ESM-2 + MLP protein toxicity probability (PPD-22).\n"
+    "- `POST /predict/dti`: drug-target interaction pKd (PPD-22, Davis).\n"
+    "- `POST /drugs/screen`: AutoDock Vina docking and ranking (PPD-22).\n"
     "- `GET /health`: Milvus Lite and JanusGraph connectivity."
 )
 
@@ -114,6 +117,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(predict.router)
+    app.include_router(therapeutics.router)
     app.include_router(protein.router)
     return app
 
