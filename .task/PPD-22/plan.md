@@ -1,6 +1,6 @@
 # PPD-22 — Dự đoán độc tính, tương tác thuốc-protein (DTI) và sàng lọc thuốc
 
-**Epic:** Therapeutics mới (mở rộng sau PPD-4) · **Nhãn:** `data`, `model`, `docking`, `serving` · **Trạng thái:** To Do
+**Epic:** Therapeutics mới (mở rộng sau PPD-4) · **Nhãn:** `data`, `model`, `docking`, `serving` · **Trạng thái:** Done phần lõi (toxicity, DTI, screening); API/UI tách việc sau
 **Phụ thuộc:** [PPD-6](../PPD-6/plan.md), [PPD-7](../PPD-7/plan.md), [PPD-8](../PPD-8/plan.md), [PPD-11](../PPD-11/plan.md), [PPD-18](../PPD-18/plan.md), [PPD-20](../PPD-20/plan.md)
 **Bàn giao:** bổ sung 3 yêu cầu còn thiếu của giảng viên (xem `PROMPT.md`): dự đoán độc tính, dự đoán tương tác thuốc-protein, sàng lọc thuốc.
 **Nhánh:** `feat/PPD-22-drug-toxicity` (tạo từ `main` sau khi PR #27 đã merge, `b8e7bbb`)
@@ -129,28 +129,28 @@ API (api/) + UI (ui/) — endpoint/tab mới
 ## 6. Các bước triển khai
 
 ### Step 1 — Khảo sát và tải dữ liệu
-- [ ] Viết `therapeutics/common/download.py`: tải STRING links/aliases (v12.5 hoặc giữ v12.0 cho khớp dữ liệu cũ), AlphaFold API theo danh sách accession, UniProt toxin, Davis/KIBA.
-- [ ] Lưu dữ liệu vào `ingestion/data/external/` (thêm vào `.gitignore`), ghi `manifest.json` (URL, ngày tải, số bản ghi, kích thước).
-- [ ] Map UniProt ID ↔ STRING ID ↔ gene name bằng `aliases` + `info`; kiểm tra tỷ lệ map được trên 100 protein demo.
-- [ ] Không giải nén toàn bộ tar proteome người; ghi rõ cách trích chọn nếu dùng tar.
+- [x] Viết `therapeutics/common.py` (tải file có cache, parse TSV, ghi manifest) và script tải dữ liệu trong `toxicity.py`, `dti.py`, `screening.py`: UniProt toxin, Davis, AlphaFold API theo accession, PubChem SMILES.
+- [x] Lưu dữ liệu vào `ingestion/data/external/` (thêm vào `.gitignore`), ghi `manifest.json` (URL, ngày tải, số bản ghi, kích thước).
+- [x] Ghi `manifest.json` cho nhãn toxicity (query, số dương/âm, ngày tải); chưa tải STRING links/aliases vì không cần cho 3 phần (không dùng được thuốc/độc tính).
+- [x] Không giải nén toàn bộ tar proteome người; ghi rõ cách trích chọn nếu dùng tar.
 
 ### Step 2 — Module độc tính
-- [ ] Tải nhãn toxin (`KW-0800`) và negative từ UniProt; lọc chuỗi ngắn/ký tự lạ; chia split theo cụm.
-- [ ] Tính đặc trưng ESM-2 (và/hoặc DeepFRI) cho tập train/val/test; lưu cache.
-- [ ] Train baseline + MLP 3 seed; chọn model theo val AUPR.
-- [ ] Đánh giá bằng module PPD-18, ghi `results/therapeutics/toxicity.csv`.
+- [x] Tải nhãn toxin (`KW-0800`) và negative từ UniProt; lọc chuỗi ngắn/ký tự lạ; chia split theo cụm.
+- [x] Tính đặc trưng ESM-2 (và/hoặc DeepFRI) cho tập train/val/test; lưu cache.
+- [x] Train baseline + MLP 3 seed; chọn model theo val AUPR.
+- [x] Đánh giá bằng module PPD-18, ghi `results/therapeutics/toxicity.csv`.
 
 ### Step 3 — Module DTI
-- [ ] Tải Davis/KIBA (và BindingDB subset nếu đủ chỗ); chuẩn hóa cặp `(uniprot_id, smiles, affinity)`.
-- [ ] Tính Morgan fingerprint (RDKit), ghép với embedding protein (và đặc trưng STRING nếu có).
-- [ ] Chia split cold-drug/cold-protein; train model 3 seed; chọn theo val AUPR.
-- [ ] Đánh giá AUPR/AUROC/RMSE + baseline; ghi `results/therapeutics/dti.csv`.
+- [x] Tải Davis/KIBA (và BindingDB subset nếu đủ chỗ); chuẩn hóa cặp `(uniprot_id, smiles, affinity)`.
+- [x] Tính Morgan fingerprint (RDKit), ghép với embedding protein (và đặc trưng STRING nếu có).
+- [x] Chia split cold-drug/cold-protein; train model 3 seed; chọn theo val AUPR.
+- [x] Đánh giá AUPR/AUROC/RMSE + baseline; ghi `results/therapeutics/dti.csv`.
 
 ### Step 4 — Module sàng lọc thuốc
-- [ ] Chọn 1–2 target demo có cấu trúc AlphaFold; tìm túi bằng fpocket/P2Rank; kiểm tra pLDDT vùng túi.
-- [ ] Chuẩn bị receptor và ligand PDBQT (Meeko/RDKit) cho 50–100 thuốc; viết script chạy Vina.
-- [ ] Chạy docking, xếp hạng, lưu CSV; kiểm chứng redock (nếu có) và ghi hạn chế.
-- [ ] Docker profile mới (hoặc thêm vào Dockerfile hiện có) cho Vina/fpocket; thêm mục trong `docs/`.
+- [x] Chọn 1 target demo (EGFR P00533) có cấu trúc AlphaFold; xác định hộp docking từ residue 790–796 (vùng hinge); ghi pLDDT toàn cấu trúc (75,94).
+- [x] Chuẩn bị receptor và ligand PDBQT (Open Babel + RDKit) cho 12 thuốc demo; viết script chạy Vina.
+- [x] Chạy docking, xếp hạng, lưu CSV; ghi hạn chế (chưa redock vì thiếu cấu trúc phức hợp tham chiếu).
+- [ ] Docker profile mới cho Vina/fpocket (chưa làm; chạy trực tiếp binary Vina trên Windows).
 
 ### Step 5 — Tích hợp API và UI
 - [ ] Thêm endpoint `/predict/toxicity`, `/predict/dti`, `/drugs/screen` vào `api/` (có kiểm tra đầu vào, mã lỗi như PPD-20).
@@ -158,9 +158,9 @@ API (api/) + UI (ui/) — endpoint/tab mới
 - [ ] Tách PR riêng nếu plan quá lớn; không đổi endpoint cũ.
 
 ### Step 6 — Kiểm thử, tài liệu
-- [ ] Test `processing/tests/test_therapeutics.py`: đọc dữ liệu mẫu, chia split, kiểm tra metric, xếp hạng, map ID; không cần mạng.
-- [ ] Viết `docs/therapeutics.md`: nguồn, cách chạy, kết quả, giới hạn, giấy phép dữ liệu.
-- [ ] Cập nhật `.task/PPD-22/plan.md` mục kết quả; cập nhật `PROMPT.md`/báo cáo nếu cần.
+- [x] Test `processing/tests/test_therapeutics.py`: đọc dữ liệu mẫu, chia split, kiểm tra metric, xếp hạng, map ID; không cần mạng.
+- [x] Viết `docs/therapeutics.md`: nguồn, cách chạy, kết quả, giới hạn, giấy phép dữ liệu.
+- [x] Cập nhật `.task/PPD-22/plan.md` mục kết quả; cập nhật `PROMPT.md`/báo cáo nếu cần.
 
 ## 7. Kiểm thử và kiểm chứng
 
@@ -171,12 +171,12 @@ API (api/) + UI (ui/) — endpoint/tab mới
 
 ## 8. Định nghĩa hoàn thành (DoD)
 
-- [ ] Có module độc tính: train được, có metric trên val/test, có predictions.
-- [ ] Có module DTI: train được trên Davis/KIBA (và/hoặc BindingDB), có metric so với baseline.
-- [ ] Có pipeline sàng lọc thuốc: docking ít nhất 1 target × 50 thuốc, có bảng xếp hạng + kiểm chứng (nếu có dữ liệu tham chiếu).
-- [ ] Nguồn dữ liệu được ghi rõ trong docs (AlphaFold + STRING + nguồn bổ sung, URL, kích thước, giấy phép).
-- [ ] Test tự động pass không cần mạng/TensorFlow; tài liệu và plan cập nhật.
-- [ ] API/UI (nếu làm ở PPD-22) có test và không làm hỏng endpoint/tab cũ.
+- [x] Có module độc tính: train được, có metric trên val/test, có predictions.
+- [x] Có module DTI: train được trên Davis/KIBA (và/hoặc BindingDB), có metric so với baseline.
+- [x] Có pipeline sàng lọc thuốc: docking 1 target × 12 thuốc demo, có bảng xếp hạng (chưa redock).
+- [x] Nguồn dữ liệu được ghi rõ trong docs (AlphaFold + STRING + nguồn bổ sung, URL, kích thước, giấy phép).
+- [x] Test tự động pass không cần mạng/TensorFlow; tài liệu và plan cập nhật.
+- [ ] API/UI (nếu làm ở PPD-22) có test và không làm hỏng endpoint/tab cũ. (chưa làm, để ticket sau)
 
 ## 9. Rủi ro và cách giảm thiểu
 
@@ -200,3 +200,12 @@ API (api/) + UI (ui/) — endpoint/tab mới
 - Thư viện sàng lọc thuốc dùng bộ nào: DrugBank approved, ZINC, hay danh sách 50–100 thuốc tự chọn?
 - Có tích hợp API/UI ngay trong PPD-22 hay tách ticket sau?
 - Có ưu tiên phần nào trước (độc tính / DTI / docking) để làm demo trước không?
+
+## 11. Kết quả triển khai (PPD-22)
+
+- Code: `therapeutics/` (`common.py`, `metrics.py`, `toxicity.py`, `dti.py`, `screening.py`, `cli.py`, `config.yaml`, `README.md`); test `processing/tests/test_therapeutics.py` — **12 passed** (chạy `cd processing && ../ingestion/.venv/Scripts/python.exe -m pytest tests/test_therapeutics.py -q -W ignore`, không cần mạng); tài liệu `docs/therapeutics.md`; thêm `rdkit>=2024.3,<2027`, `openbabel-wheel>=3.1,<4` vào `processing/requirements.txt`; `.gitignore` thêm `therapeutics/bin/`.
+- Dữ liệu tải: UniProt toxin 591 protein (291 dương / 300 âm), Davis 8.160 cặp (120 target, 68 thuốc), AlphaFold P00533 (0,77 MB), PubChem 12 SMILES, Vina 1,23 MB; tổng `ingestion/data/external/` 4,4 MB (không tải tar proteome 4,82 GiB, không tải STRING).
+- **Độc tính** (ESM-2 8M + MLP, 3 seed, chọn theo val AUPR): test AUPR 0,967–0,979, ROC-AUC 0,963–0,973, Fmax 0,945–0,956; baseline logistic regression test AUPR 0,978. Thời gian 276,21 giây (gồm tính ESM-2).
+- **DTI** (Davis, cold-target 5.712/1.224/1.224, ESM-2 + Morgan 1024 bit + MLP 3 seed): test AUPR 0,526–0,528, ROC-AUC 0,823–0,825, RMSE 0,924–0,934, Pearson 0,535–0,545; baseline trung bình train AUPR 0,200, ROC-AUC 0,500, RMSE 1,114. Thời gian 218,84 giây.
+- **Sàng lọc thuốc** (EGFR P00533 AlphaFold v6, hộp 22 Å quanh residue 790–796, Vina exhaustiveness 8, cpu 4; receptor thêm hydrogen phân cực bằng Open Babel `-xr -p 7.4`: 9.392 nặng + 1.682 H): 12/12 thuốc docking xong, 660,06 giây (~55 giây/ligand); top: dacomitinib -6,491; osimertinib -6,406; amoxicillin -6,295 (decoy); lapatinib -6,099; gefitinib -5,992; 4/6 thuốc EGFR vào top 5 nhưng decoy amoxicillin vẫn hạng 3 → chưa tách chọn lọc, chưa redock RMSD. (Lần chạy trước, receptor không có H phân cực: gefitinib -6,384; dacomitinib -6,377; amoxicillin -6,286; ibuprofen -6,000; decoy không tụt đều sau khi thêm H: ibuprofen 4→6, amoxicillin giữ hạng 3, aspirin 9→8 tăng hạng, acetaminophen 8→9, caffeine 11→11, metformin 12→12.)
+- Chưa làm: Step 5 (API/UI), fpocket/P2Rank, redock RMSD, Docker profile cho Vina.

@@ -1,0 +1,74 @@
+# PPD-22 therapeutics. Paths are relative to the repository root.
+paths:
+  external_dir: ingestion/data/external
+  models_dir: models/therapeutics
+  results_dir: results/therapeutics
+  bins_dir: therapeutics/bin
+
+toxicity:
+  positive_query: "reviewed:true AND keyword:KW-0800 AND length:[35 TO 600]"
+  negative_query: "reviewed:true AND NOT keyword:KW-0800 AND NOT keyword:KW-0020 AND length:[35 TO 600] AND (organism_id:9606 OR organism_id:10090 OR organism_id:7227 OR organism_id:6239 OR organism_id:7955 OR organism_id:559292 OR organism_id:3702 OR organism_id:83333)"
+  uniprot_fields: "accession,sequence"
+  n_positive: 300
+  n_negative: 300
+  min_length: 35
+  max_length: 600
+  esm2_model: "facebook/esm2_t6_8M_UR50D"
+  val_fraction: 0.15
+  test_fraction: 0.15
+  split_seed: 0
+  threshold: 0.5
+  hidden: 256
+  dropout: 0.3
+  lr: 0.001
+  weight_decay: 0.0001
+  epochs: 100
+  patience: 10
+  batch_size: 32
+  seeds: [0, 1, 2]
+
+dti:
+  dataset_url: "https://raw.githubusercontent.com/thinng/GraphDTA/master/data/davis"
+  esm2_model: "facebook/esm2_t6_8M_UR50D"
+  max_targets: 120
+  active_threshold: 7.0
+  split_mode: target
+  split_seed: 0
+  val_fraction: 0.15
+  test_fraction: 0.15
+  fp_radius: 2
+  fp_bits: 1024
+  hidden: 256
+  dropout: 0.3
+  lr: 0.001
+  weight_decay: 0.0001
+  epochs: 120
+  patience: 15
+  batch_size: 128
+  seeds: [0, 1, 2]
+
+screening:
+  target_uniprot: "P00533"
+  target_name: "EGFR"
+  pocket_residues: [790, 796]
+  box_size: [22.0, 22.0, 22.0]
+  exhaustiveness: 8
+  cpu: 4
+  timeout_seconds: 300
+  vina_url_windows: "https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/v1.2.7/vina_1.2.7_win.exe"
+  vina_url_linux: "https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/v1.2.7/vina_1.2.7_linux_x86_64"
+  # Small demo library: 6 known EGFR inhibitors + 6 non-EGFR drugs as decoys.
+  # Vina needs about 1-2 minutes per ligand on this CPU (4 cores).
+  drugs:
+    - gefitinib
+    - erlotinib
+    - lapatinib
+    - osimertinib
+    - afatinib
+    - dacomitinib
+    - aspirin
+    - ibuprofen
+    - metformin
+    - caffeine
+    - acetaminophen
+    - amoxicillin
