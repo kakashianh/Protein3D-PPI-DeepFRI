@@ -133,6 +133,10 @@ services:
     profiles: ["api"]
     environment:
       API_BASE_URL: http://api:8000
+    # Bind-mount the UI code so a Compose recreate (Kiri Apply) picks up
+    # ui/ changes without rebuilding the image.
+    volumes:
+      - ./ui:/app/ui
     ports:
       - "8501:8501"
     depends_on:
