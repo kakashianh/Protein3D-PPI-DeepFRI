@@ -1,4 +1,4 @@
-"""HTTP client and form checks for the PPD-21 demo UI."""
+"""HTTP client and form checks for the demo UI."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def validate_sequence(sequence: str | None) -> str | None:
 
 
 def validate_smiles_input(smiles: str | None) -> str | None:
-    """Return a message when the SMILES input is empty."""
+    """Return a message when the drug SMILES input is empty."""
 
     if not (smiles or "").strip():
         return "Cần nhập SMILES."
@@ -87,7 +87,7 @@ def validate_structure_upload(
         limit_mb = max_upload_bytes // (1024 * 1024)
         return f"File lớn hơn {limit_mb} MB."
     if store and not (uniprot_id or "").strip():
-        return "Cần nhập uniprot_id khi chọn store=true."
+        return "Cần nhập mã UniProt khi chọn lưu kết quả."
     return None
 
 
@@ -126,8 +126,7 @@ class ApiClient:
         except requests.RequestException as exc:
             raise ApiClientError(
                 "API_UNAVAILABLE",
-                f"Không kết nối được API tại {self.base_url}: {exc}. "
-                "Kiểm tra /health hoặc docker compose --profile api ps.",
+                f"Không kết nối được API tại {self.base_url}. Kiểm tra API đang chạy.",
                 None,
             ) from exc
 
